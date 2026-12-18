@@ -1,11 +1,77 @@
-import Lib.Ulm.Pure
+/-
+Copyright (c) 2026 Elan Roth. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Elan Roth
+-/
+import Mathlib.GroupTheory.FiniteAbelian.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Ulm.Pure
 
 /-!
-# Extension lemmas for Ulm's theorem
+# Kaplansky's extension lemma
 
-This file contains the one-generator extension interface used in the hard
-direction of Ulm's theorem, formulated against the classical invariants
-`dim_{ℤ/pℤ}(P_α / P_{α+1})`.
+Let `G` and `H` be abelian `p`-groups, write `G_α = p^α G` for the Ulm subgroups and
+`P_α = G[p] ∩ G_α` for the filtered socle, and let `f_G(α) = dim_{ℤ/p} (P_α / P_{α+1})` be the
+Ulm invariants. This file proves the extension step of Kaplansky's proof of Ulm's theorem: if `G`
+is reduced and `f_G = f_H`, then every height-preserving isomorphism `e : A ≅ B` between finite
+subgroups `A ≤ G` and `B ≤ H` extends, for any prescribed `g ∈ G`, to a height-preserving
+isomorphism between finite subgroups whose domain contains `g`. Used alternately on `G` and `H`,
+this is the step of the back-and-forth construction of an isomorphism `G ≅ H` between countable
+reduced `p`-groups with the same Ulm invariants.
+
+The argument follows Kaplansky. Adjoining `p^{n-1} g, …, p g, g` in turn reduces to the case
+`p g ∈ A`. Replace `g` by a representative `x` of the coset `g + A` that is *proper* over `A`
+(its height is maximal in the coset), chosen so that `p x` has maximal height among the proper
+representatives; let `α` be the height of `x`. An image `w` of `x` must satisfy `p w = e (p x)`,
+have height exactly `α`, and be proper over `B`.
+* Case I, `p x ∉ G_{α+2}`: every root `w ∈ H_α` of `e (p x)` works.
+* Case II, `p x ∈ G_{α+2}`: subtracting a root of `p x` in `G_{α+1}` gives an element of `P_α`
+  of height exactly `α`, proper over `A`. For a finite subgroup `S`, Kaplansky's map
+  `S_α^* / S_{α+1} → P_α / P_{α+1}` is injective, and it is onto exactly when no such element
+  exists. The source spaces for `A` and `B` are isomorphic and finite-dimensional and
+  `f_G(α) = f_H(α)`, so the map for `B` is not onto either, which produces the image `w`.
+
+Finally `a + n x ↦ e a + n w` is a well-defined homomorphism on `A + ⟨x⟩`, and it preserves
+heights because `x` and `w` have the same height and are proper.
+
+## Main definitions
+
+* `stageAt p S α`: `S_α = S ∩ G_α`.
+* `kaplanskyStar p S α`: `S_α^* = {x ∈ S_α | p x ∈ G_{α+2}}`.
+* `kaplanskyDomainQuotient p S α`: the `ℤ/p`-vector space `S_α^* / S_{α+1}`.
+* `kaplanskyMap p S α`: Kaplansky's map `S_α^* / S_{α+1} → P_α / P_{α+1}`, sending the class of
+  `x` to the class of `x - y`, where `y ∈ G_{α+1}` and `p y = p x`.
+* `UlmStage p`: a height-preserving isomorphism between finite subgroups of `G` and `H`.
+* `UlmStageAt p α`: an isomorphism between finite subgroups that preserves membership in `G_α`,
+  `G_{α+1}` and `G_{α+2}`, which is all that the choice of an image at height `α` uses.
+* `adjoinElem A g`: the subgroup `A + ⟨g⟩`.
+
+## Main statements
+
+* `kaplanskyMap_injective`, `kaplanskyMap_range`: Kaplansky's map is injective with range
+  `((S + G_{α+1}) ∩ P_α) / P_{α+1}`.
+* `kaplanskyMap_not_surjective_iff_proper`: the map is not onto iff some element of `P_α` of
+  height exactly `α` is proper over `S`.
+* `kaplansky_not_surjective_transfer`: across a stage, and when `f_G(α) = f_H(α)`, failure of
+  surjectivity passes from the `G` side to the `H` side.
+* `exists_kaplanskyNormalized`: every coset of a finite subgroup has a representative with
+  Kaplansky's two normalizations.
+* `exists_kaplanskyTarget_caseI`, `exists_kaplanskyTarget_caseII`: the choice of the image `w`.
+* `proper_adjoin_rep_mem_iff`: the height calculation for `a + n x` and `e a + n w`.
+* `kaplansky_extend_one`: the extension when `p g ∈ A`.
+* `kaplansky_extend`: **Kaplansky's extension lemma**, for arbitrary `g`.
+
+## Implementation notes
+
+The stages are finite subgroups, not finitely generated pure subgroups: a finite pure subgroup
+meets `G_ω` trivially, so stages of that kind could never cover a nonzero element of `G_ω`.
+Properness (`IsProper`) and heights (`ulmHeight`, valued in `WithTop Ordinal`) are defined in
+`Ulm.Pure`. The target constructions take an `UlmStageAt` rather than an `UlmStage` so that they
+also apply to isomorphisms that preserve heights only below a cutoff ordinal.
+
+## References
+
+* I. Kaplansky, *Infinite Abelian Groups*, Theorem 14 (Ulm's theorem) and its proof.
 -/
 
 open Ordinal
@@ -16,16 +82,14 @@ variable (p : ℕ) [hp : Fact p.Prime]
 variable {G : Type u} [AddCommGroup G]
 variable {H : Type u} [AddCommGroup H]
 
-/-! ## Kaplansky's finite-stage data -/
+/-! ## Kaplansky's map `S_α^* / S_{α+1} → P_α / P_{α+1}` -/
 
--- `IsProper` now lives in `Lib.Ulm.Pure`, next to `ulmHeight`, so that the
--- Section 1 definitions layer can use it without importing this file.
-
-/-- `S_α = S ∩ G_α`. -/
+/-- `S_α = S ∩ G_α`, the elements of `S` of height at least `α`. -/
 noncomputable def stageAt (S : AddSubgroup G) (α : Ordinal) : AddSubgroup G :=
   S ⊓ ulmSubgroup p α
 
-/-- Kaplansky's `S_α* = S_α ∩ p⁻¹G_{α+2}`. -/
+/-- Kaplansky's subgroup `S_α^* = {x ∈ S_α | p x ∈ G_{α+2}}`: the elements of `S` of height at
+least `α` whose `p`-multiple has height at least `α + 2`. -/
 noncomputable def kaplanskyStar (S : AddSubgroup G) (α : Ordinal) : AddSubgroup G where
   carrier := {x | x ∈ S ∧ x ∈ ulmSubgroup p α ∧
     p • x ∈ ulmSubgroup p (Order.succ (Order.succ α))}
@@ -41,34 +105,35 @@ noncomputable def kaplanskyStar (S : AddSubgroup G) (α : Ordinal) : AddSubgroup
       rw [smul_neg]
       exact (ulmSubgroup p (Order.succ (Order.succ α))).neg_mem hpx⟩
 
-/-- `S_{α+1}` is contained in `S_α*`. -/
+omit hp in
+/-- `S_{α+1} ≤ S_α^*`: if `x ∈ G_{α+1}` then `p x ∈ G_{α+2}`. -/
 lemma stageAt_succ_le_kaplanskyStar (S : AddSubgroup G) (α : Ordinal) :
     stageAt p S (Order.succ α) ≤ kaplanskyStar p S α := by
   intro x hx
-  have hxS : x ∈ S := hx.1
-  have hxα1 : x ∈ ulmSubgroup p (Order.succ α) := hx.2
-  have hxα : x ∈ ulmSubgroup p α :=
-    ulmSubgroup_antitone p (Order.le_succ α) hxα1
-  refine ⟨hxS, hxα, ?_⟩
+  refine ⟨hx.1, ulmSubgroup_antitone p (Order.le_succ α) hx.2, ?_⟩
   rw [ulmSubgroup_succ]
-  exact ⟨x, hxα1, rfl⟩
+  exact ⟨x, hx.2, rfl⟩
 
-/-- `S_{α+1}` viewed as a subgroup of `S_α*`. -/
+/-- `S_{α+1}`, viewed as a subgroup of `S_α^*` (it lies there by
+`stageAt_succ_le_kaplanskyStar`). -/
 noncomputable def stageAtSuccInStar (S : AddSubgroup G) (α : Ordinal) :
     AddSubgroup (kaplanskyStar p S α) :=
   (stageAt p S (Order.succ α)).comap (kaplanskyStar p S α).subtype
 
-/-- The source quotient in Kaplansky's relative-Ulm map. -/
+/-- The quotient `S_α^* / S_{α+1}`, the source of Kaplansky's map. It is killed by `p`, so it
+is a vector space over `ℤ/p`. -/
 noncomputable def kaplanskyDomainQuotient (S : AddSubgroup G) (α : Ordinal) : Type u :=
   kaplanskyStar p S α ⧸ stageAtSuccInStar p S α
 
+/-- The group structure of the quotient `S_α^* / S_{α+1}`. -/
 noncomputable instance (S : AddSubgroup G) (α : Ordinal) :
     AddCommGroup (kaplanskyDomainQuotient p S α) := by
   unfold kaplanskyDomainQuotient
   infer_instance
 
-/-- Every class in Kaplansky's source quotient is killed by `p`. -/
-lemma kaplanskyDomainQuotient_orderOf_dvd_p
+omit hp in
+/-- `S_α^* / S_{α+1}` is killed by `p`: for `x ∈ S_α^*`, `p x ∈ S ∩ G_{α+2} ≤ S_{α+1}`. -/
+lemma kaplanskyDomainQuotient_nsmul_eq_zero
     (S : AddSubgroup G) (α : Ordinal)
     (x : kaplanskyDomainQuotient p S α) :
     p • x = 0 := by
@@ -83,53 +148,40 @@ lemma kaplanskyDomainQuotient_orderOf_dvd_p
   apply (ulmSubgroup p (Order.succ α)).neg_mem
   exact ulmSubgroup_antitone p (Order.le_succ (Order.succ α)) a.property.2.2
 
+/-- `S_α^* / S_{α+1}` as a vector space over `ℤ/p`. -/
 noncomputable instance kaplanskyDomainQuotient_module
     (S : AddSubgroup G) (α : Ordinal) :
     Module (ZMod p) (kaplanskyDomainQuotient p S α) := by
   classical
   refine AddCommGroup.zmodModule (n := p) (G := kaplanskyDomainQuotient p S α) ?_
   intro x
-  exact kaplanskyDomainQuotient_orderOf_dvd_p p S α x
+  exact kaplanskyDomainQuotient_nsmul_eq_zero p S α x
 
-/-- An additive Kaplansky map is automatically `ZMod p`-linear. -/
+/-- An additive map `U : S_α^* / S_{α+1} → P_α / P_{α+1}`, viewed as a `ℤ/p`-linear map (both
+groups are killed by `p`). -/
 noncomputable def kaplanskyLinearMap
     (S : AddSubgroup G) (α : Ordinal)
     (U : kaplanskyDomainQuotient p S α →+ ulmQuotient p α (G := G)) :
     kaplanskyDomainQuotient p S α →ₗ[ZMod p] ulmQuotient p α (G := G) :=
   U.toZModLinearMap p
 
-/-- The occupied part of the Ulm layer: the range of a Kaplansky map. -/
+/-- The part of the Ulm layer `P_α / P_{α+1}` occupied by a map `U` out of `S_α^* / S_{α+1}`:
+the range of `U`. -/
 noncomputable def kaplanskyOccupiedSubmodule
     (S : AddSubgroup G) (α : Ordinal)
     (U : kaplanskyDomainQuotient p S α →+ ulmQuotient p α (G := G)) :
     Submodule (ZMod p) (ulmQuotient p α (G := G)) :=
   LinearMap.range (kaplanskyLinearMap p S α U)
 
-/-- The remaining room in the Ulm layer, after quotienting by the occupied range. -/
+/-- The room left in the Ulm layer by `U`: the quotient of `P_α / P_{α+1}` by the range of `U`.
+It is trivial exactly when `U` is onto. -/
 abbrev kaplanskyRoomQuotient
     (S : AddSubgroup G) (α : Ordinal)
     (U : kaplanskyDomainQuotient p S α →+ ulmQuotient p α (G := G)) : Type _ :=
   ulmQuotient p α (G := G) ⧸ kaplanskyOccupiedSubmodule p S α U
 
-/-- The dimension of the unoccupied quotient of the Ulm layer. -/
-noncomputable def kaplanskyRoomInvariant
-    (S : AddSubgroup G) (α : Ordinal)
-    (U : kaplanskyDomainQuotient p S α →+ ulmQuotient p α (G := G)) :
-    Cardinal :=
-  Module.rank (ZMod p) (kaplanskyRoomQuotient p S α U)
-
-/-- Rank bookkeeping for Kaplansky's map:
-`room + occupied = the ordinary Ulm invariant`. -/
-theorem kaplansky_room_equation
-    (S : AddSubgroup G) (α : Ordinal)
-    (U : kaplanskyDomainQuotient p S α →+ ulmQuotient p α (G := G)) :
-    kaplanskyRoomInvariant p S α U +
-        Module.rank (ZMod p) (kaplanskyOccupiedSubmodule p S α U) =
-      ulmInvariant p α (G := G) := by
-  exact Submodule.rank_quotient_add_rank (kaplanskyOccupiedSubmodule p S α U)
-
-/-- “Not onto means room”: a Kaplansky map fails to be surjective exactly when
-its room quotient is nontrivial. -/
+/-- A map `U : S_α^* / S_{α+1} → P_α / P_{α+1}` fails to be onto exactly when it leaves
+nontrivial room in the Ulm layer. -/
 theorem kaplansky_not_surjective_iff_room
     (S : AddSubgroup G) (α : Ordinal)
     (U : kaplanskyDomainQuotient p S α →+ ulmQuotient p α (G := G)) :
@@ -140,30 +192,36 @@ theorem kaplansky_not_surjective_iff_room
   rw [ne_eq, LinearMap.range_eq_top]
   rfl
 
-/-- A chosen correction one level higher, with the same `p`-multiple as an
-element of `S_α*`.  The eventual quotient class is independent of this choice. -/
+omit hp in
+/-- Every `x ∈ S_α^*` has a correction `y ∈ G_{α+1}` with `p y = p x`, because
+`p x ∈ G_{α+2} = p G_{α+1}`. -/
 lemma exists_kaplanskyCorrection
     (S : AddSubgroup G) (α : Ordinal) (x : kaplanskyStar p S α) :
     ∃ y : G, y ∈ ulmSubgroup p (Order.succ α) ∧ p • y = p • (x : G) := by
   have hx := x.property.2.2
-  rw [ulmSubgroup_succ] at hx
-  exact hx
+  rwa [ulmSubgroup_succ] at hx
 
+/-- A chosen correction `y ∈ G_{α+1}` with `p y = p x`, for `x ∈ S_α^*`. The class of `x - y`
+in `P_α / P_{α+1}` does not depend on the choice, since two corrections differ by an element of
+`P_{α+1}`. -/
 noncomputable def kaplanskyCorrection
     (S : AddSubgroup G) (α : Ordinal) (x : kaplanskyStar p S α) : G :=
   Classical.choose (exists_kaplanskyCorrection p S α x)
 
+omit hp in
 lemma kaplanskyCorrection_mem
     (S : AddSubgroup G) (α : Ordinal) (x : kaplanskyStar p S α) :
     kaplanskyCorrection p S α x ∈ ulmSubgroup p (Order.succ α) :=
   (Classical.choose_spec (exists_kaplanskyCorrection p S α x)).1
 
+omit hp in
 lemma kaplanskyCorrection_smul
     (S : AddSubgroup G) (α : Ordinal) (x : kaplanskyStar p S α) :
     p • kaplanskyCorrection p S α x = p • (x : G) :=
   (Classical.choose_spec (exists_kaplanskyCorrection p S α x)).2
 
-/-- The order-`p` representative `x-y ∈ P_α` used in Kaplansky's map. -/
+/-- The element `x - y ∈ P_α`, for `x ∈ S_α^*` and its chosen correction `y`: it lies in `G_α`
+and is killed by `p`. -/
 noncomputable def kaplanskySocleRep
     (S : AddSubgroup G) (α : Ordinal) (x : kaplanskyStar p S α) :
     pSocleAt p α (G := G) := by
@@ -176,7 +234,8 @@ noncomputable def kaplanskySocleRep
       (ulmSubgroup_antitone p (Order.le_succ α)
         (kaplanskyCorrection_mem p S α x))
 
-/-- The pre-quotient Kaplansky homomorphism on `S_α*`. -/
+/-- The homomorphism `S_α^* → P_α / P_{α+1}` sending `x` to the class of `x - y`; it is additive
+because the corrections of `x`, `x'` and `x + x'` add up modulo `G_{α+1}`. -/
 noncomputable def kaplanskyPreMap
     (S : AddSubgroup G) (α : Ordinal) :
     kaplanskyStar p S α →+ ulmQuotient p α (G := G) where
@@ -199,10 +258,8 @@ noncomputable def kaplanskyPreMap
         pSocleAt p α (G := G)) : G) ∈
       pSocleAt p (Order.succ α) (G := G)
     rw [mem_pSocleAt]
-    refine ⟨by
-      have h := (kaplanskySocleRep p S α (x + y) -
-        (kaplanskySocleRep p S α x + kaplanskySocleRep p S α y)).property
-      exact h.1, ?_⟩
+    refine ⟨(kaplanskySocleRep p S α (x + y) -
+      (kaplanskySocleRep p S α x + kaplanskySocleRep p S α y)).property.1, ?_⟩
     change ((x : G) + y - kaplanskyCorrection p S α (x + y)) -
         (((x : G) - kaplanskyCorrection p S α x) +
           ((y : G) - kaplanskyCorrection p S α y)) ∈
@@ -219,7 +276,9 @@ noncomputable def kaplanskyPreMap
     convert hmem using 1
     abel
 
-/-- Kaplansky's canonical linear map `S_α*/S_(α+1) → P_α/P_(α+1)`. -/
+/-- **Kaplansky's map** `S_α^* / S_{α+1} → P_α / P_{α+1}`: the class of `x ∈ S_α^*` goes to the
+class of `x - y`, where `y ∈ G_{α+1}` and `p y = p x`. It is well defined because for
+`x ∈ S_{α+1}` the element `x - y` lies in `P_{α+1}`. -/
 noncomputable def kaplanskyMap
     (S : AddSubgroup G) (α : Ordinal) :
     kaplanskyDomainQuotient p S α →+
@@ -236,47 +295,34 @@ noncomputable def kaplanskyMap
       exact (ulmSubgroup p (Order.succ α)).sub_mem hx.2
         (kaplanskyCorrection_mem p S α x))
 
+/-- Kaplansky's map is injective: if `x - y ∈ P_{α+1}` with `y ∈ G_{α+1}`, then
+`x ∈ G_{α+1}`, so `x ∈ S_{α+1}`. -/
 theorem kaplanskyMap_injective
     (S : AddSubgroup G) (α : Ordinal) :
     Function.Injective (kaplanskyMap p S α) := by
-  apply (AddMonoidHom.ker_eq_bot_iff (kaplanskyMap p S α)).1
-  ext x
-  change (kaplanskyMap p S α) x = 0 ↔ x = 0
-  refine Quotient.inductionOn x ?_
-  intro a
-  constructor
-  · intro ha
-    simp only [kaplanskyMap] at ha
-    have hrep : (kaplanskySocleRep p S α a : G) ∈
-        pSocleAt p (Order.succ α) (G := G) := by
-      exact (Submodule.Quotient.mk_eq_zero _).1 ha
-    apply (QuotientAddGroup.eq_zero_iff _).2
-    change (a : G) ∈ stageAt p S (Order.succ α)
-    refine ⟨a.property.1, ?_⟩
-    have ha :
-        (a : G) =
-          (kaplanskySocleRep p S α a : G) +
-            kaplanskyCorrection p S α a := by
-      change (a : G) =
-        ((a : G) - kaplanskyCorrection p S α a) +
-          kaplanskyCorrection p S α a
-      abel
-    rw [ha]
-    exact (ulmSubgroup p (Order.succ α)).add_mem hrep.2
-      (kaplanskyCorrection_mem p S α a)
-  · intro ha
-    rw [ha]
-    exact map_zero (kaplanskyMap p S α)
+  rw [injective_iff_map_eq_zero]
+  refine fun x ↦ Quotient.inductionOn x fun a ha ↦ ?_
+  simp only [kaplanskyMap] at ha
+  have hrep : (kaplanskySocleRep p S α a : G) ∈ pSocleAt p (Order.succ α) (G := G) :=
+    (Submodule.Quotient.mk_eq_zero _).1 ha
+  apply (QuotientAddGroup.eq_zero_iff _).2
+  change (a : G) ∈ stageAt p S (Order.succ α)
+  refine ⟨a.property.1, ?_⟩
+  have hsum : (kaplanskySocleRep p S α a : G) + kaplanskyCorrection p S α a = a :=
+    sub_add_cancel (a : G) (kaplanskyCorrection p S α a)
+  rw [← hsum]
+  exact (ulmSubgroup p (Order.succ α)).add_mem hrep.2 (kaplanskyCorrection_mem p S α a)
 
-/-- The canonical Kaplansky map occupies exactly
-`((S + G_(α+1)) ∩ P_α) / P_(α+1)` in the ordinary Ulm layer. -/
+/-- The range of Kaplansky's map is `((S + G_{α+1}) ∩ P_α) / P_{α+1}`, the part of the Ulm layer
+occupied by `S`. -/
 theorem kaplanskyMap_range
     (S : AddSubgroup G) (α : Ordinal) :
     LinearMap.range (kaplanskyLinearMap p S α (kaplanskyMap p S α)) =
       relativeOccupiedSubmodule p S α := by
   ext z
   constructor
-  · rintro ⟨q, rfl⟩
+  · -- `x - y` with `x ∈ S` and `y ∈ G_{α+1}` lies in `S + G_{α+1}`.
+    rintro ⟨q, rfl⟩
     refine Quotient.inductionOn q ?_
     intro a
     change (ulmDenSubmodule p α).mkQ (kaplanskySocleRep p S α a) ∈
@@ -291,7 +337,9 @@ theorem kaplanskyMap_range
     simpa [sub_eq_add_neg] using AddSubgroup.add_mem_sup a.property.1
       ((ulmSubgroup p (Order.succ α)).neg_mem
         (kaplanskyCorrection_mem p S α a))
-  · intro hz
+  · -- Conversely, write `v ∈ P_α` as `s + g` with `s ∈ S` and `g ∈ G_{α+1}`. Then
+    -- `s = v - g ∈ S_α^*`, and its image `s - y` differs from `v` by `-y - g ∈ G_{α+1}`.
+    intro hz
     obtain ⟨v, hv, rfl⟩ := (Submodule.mem_map).1 hz
     change (v : G) ∈ pSocleAt p α ⊓
       (S ⊔ ulmSubgroup p (Order.succ α)) at hv
@@ -332,8 +380,8 @@ theorem kaplanskyMap_range
     convert hsum using 1
     abel
 
-/-- The relative Ulm quotient is nontrivial exactly when there is a proper
-order-`p` representative of exact height `α`. -/
+/-- The Hill quotient `P_α / ((S + G_{α+1}) ∩ P_α)` is nontrivial exactly when some `v ∈ P_α`
+of height exactly `α` is proper over `S`. -/
 theorem relativeUlmQuotient_nontrivial_iff_proper
     (S : AddSubgroup G) (α : Ordinal.{0}) :
     Nontrivial (relativeUlmQuotient p S α) ↔
@@ -344,10 +392,8 @@ theorem relativeUlmQuotient_nontrivial_iff_proper
   · intro hroom
     rw [Submodule.Quotient.nontrivial_iff] at hroom
     obtain ⟨v, _, hv⟩ :=
-      SetLike.exists_of_lt (lt_top_iff_ne_top.mpr hroom)
-    have hv' : (v : G) ∉
-        pSocleAt p α ⊓ (S ⊔ ulmSubgroup p (Order.succ α)) := by
-      exact hv
+      IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr hroom)
+    have hv' : (v : G) ∉ pSocleAt p α ⊓ (S ⊔ ulmSubgroup p (Order.succ α)) := hv
     have hvSucc : (v : G) ∉ ulmSubgroup p (Order.succ α) := by
       intro hvs
       exact hv' ⟨v.property, AddSubgroup.mem_sup_right hvs⟩
@@ -386,80 +432,69 @@ theorem relativeUlmQuotient_nontrivial_iff_proper
     exact (isProper_iff_forall_not_mem_succ p S hvP.2 hvSucc).1 hvProper
       ⟨-s, S.neg_mem hs⟩ (by simpa [heq] using hg)
 
-/-- Canonical form of Kaplansky's range lemma: his specified map is not onto
-exactly when there is an exact-height-`α` socle element proper over `S`. -/
+/-- Kaplansky's map at `α` fails to be onto exactly when some `v ∈ P_α` of height exactly `α`
+is proper over `S`. -/
 theorem kaplanskyMap_not_surjective_iff_proper
     (S : AddSubgroup G) (α : Ordinal.{0}) :
     ¬ Function.Surjective (kaplanskyMap p S α) ↔
       ∃ v : G, v ∈ pSocleAt p α (G := G) ∧
         v ∉ ulmSubgroup p (Order.succ α) (G := G) ∧
         IsProper p S v := by
-  rw [kaplansky_not_surjective_iff_room p S α (kaplanskyMap p S α)]
-  rw [Submodule.Quotient.nontrivial_iff]
+  rw [kaplansky_not_surjective_iff_room p S α (kaplanskyMap p S α),
+    Submodule.Quotient.nontrivial_iff]
   change LinearMap.range
       (kaplanskyLinearMap p S α (kaplanskyMap p S α)) ≠ ⊤ ↔ _
-  rw [kaplanskyMap_range p S α]
-  rw [← Submodule.Quotient.nontrivial_iff]
-  have hroom :
-      Nontrivial (ulmQuotient p α (G := G) ⧸ relativeOccupiedSubmodule p S α) ↔
-        Nontrivial (relativeUlmQuotient p S α) := by
-    constructor
-    · intro h
-      letI := h
-      exact (occupiedQuotientEquivRelative p S α).symm.toEquiv.nontrivial
-    · intro h
-      letI := h
-      exact (occupiedQuotientEquivRelative p S α).toEquiv.nontrivial
-  exact hroom.trans (relativeUlmQuotient_nontrivial_iff_proper p S α)
+  rw [kaplanskyMap_range p S α, ← Submodule.Quotient.nontrivial_iff,
+    (occupiedQuotientEquivRelative p S α).toEquiv.nontrivial_congr]
+  exact relativeUlmQuotient_nontrivial_iff_proper p S α
 
-/-- Kaplansky's range lemma, the central relative ingredient in the one-generator
-extension argument.  The map sends a class represented by `x ∈ S_α*` to the class of
-`x-y` in `P_α/P_{α+1}`, where `py = px` and `y ∈ G_{α+1}`. -/
-lemma kaplansky_range_lemma (S : AddSubgroup G) (α : Ordinal.{0}) :
-    ∃ U : kaplanskyDomainQuotient p S α →+
-        ulmQuotient p α (G := G),
-      Function.Injective U ∧
-      (¬ Function.Surjective U ↔
-        ∃ v : G, v ∈ pSocleAt p α (G := G) ∧
-          v ∉ ulmSubgroup p (Order.succ α) (G := G) ∧
-          IsProper p S v) := by
-  exact ⟨kaplanskyMap p S α, kaplanskyMap_injective p S α,
-    kaplanskyMap_not_surjective_iff_proper p S α⟩
+/-! ## Stages of the back-and-forth construction -/
 
-/-- A finite height-preserving partial isomorphism, as used in Kaplansky's proof.
-
-The stages are deliberately finite, not finitely generated pure subgroups.  Requiring
-purity would make it impossible to cover a nonzero element of `G_ω`. -/
+/-- A stage of Kaplansky's back-and-forth construction: finite subgroups `A ≤ G` and `B ≤ H`
+with a height-preserving isomorphism `e : A ≅ B` (heights computed in `G` and `H`). -/
 structure UlmStage where
+  /-- The finite subgroup of `G`. -/
   A : AddSubgroup G
+  /-- The finite subgroup of `H`. -/
   B : AddSubgroup H
+  /-- `A` is finite. -/
   hAfinite : Set.Finite (A : Set G)
+  /-- `B` is finite. -/
   hBfinite : Set.Finite (B : Set H)
+  /-- The isomorphism `A ≅ B`. -/
   e : A ≃+ B
+  /-- `x ∈ G_β ↔ e x ∈ H_β` for every `x ∈ A` and every ordinal `β`. -/
   hφ : IsHeightPresOn p e.toAddMonoidHom
 
-/-- The exact local interface used by Kaplansky target selection at height
-`α`.  Only filtration preservation at `α`, `α+1`, and `α+2` enters the
-range argument.  Keeping this separate from `UlmStage` lets cutoff-preserving
-ACM stages use the same construction below their cutoff. -/
+/-- A stage at height `α`: an isomorphism `e : A ≅ B` between finite subgroups that preserves
+membership in `G_α`, `G_{α+1}` and `G_{α+2}`. This is all that the choice of an image at
+height `α` uses, so these constructions also apply to isomorphisms that preserve heights only
+below a cutoff ordinal. -/
 structure UlmStageAt (α : Ordinal.{0}) where
+  /-- The finite subgroup of `G`. -/
   A : AddSubgroup G
+  /-- The finite subgroup of `H`. -/
   B : AddSubgroup H
+  /-- `A` is finite. -/
   hAfinite : Set.Finite (A : Set G)
+  /-- `B` is finite. -/
   hBfinite : Set.Finite (B : Set H)
+  /-- The isomorphism `A ≅ B`. -/
   e : A ≃+ B
+  /-- `e` preserves membership in `G_α`. -/
   hφ_at : ∀ x : A,
     ((x : G) ∈ ulmSubgroup p α (G := G) ↔
       (e x : H) ∈ ulmSubgroup p α (G := H))
+  /-- `e` preserves membership in `G_{α+1}`. -/
   hφ_succ : ∀ x : A,
     ((x : G) ∈ ulmSubgroup p (Order.succ α) (G := G) ↔
       (e x : H) ∈ ulmSubgroup p (Order.succ α) (G := H))
+  /-- `e` preserves membership in `G_{α+2}`. -/
   hφ_succSucc : ∀ x : A,
     ((x : G) ∈ ulmSubgroup p (Order.succ (Order.succ α)) (G := G) ↔
       (e x : H) ∈ ulmSubgroup p (Order.succ (Order.succ α)) (G := H))
 
-/-- A globally height-preserving stage supplies the local three-level
-interface at every height. -/
+/-- A height-preserving stage, viewed as a stage at height `α`. -/
 def UlmStage.at (s : UlmStage p (G := G) (H := H)) (α : Ordinal.{0}) :
     UlmStageAt p (G := G) (H := H) α where
   A := s.A
@@ -471,7 +506,7 @@ def UlmStage.at (s : UlmStage p (G := G) (H := H)) (α : Ordinal.{0}) :
   hφ_succ := fun x ↦ s.hφ x (Order.succ α)
   hφ_succSucc := fun x ↦ s.hφ x (Order.succ (Order.succ α))
 
-/-- Reverse a finite partial isomorphism. -/
+/-- The inverse stage `e⁻¹ : B ≅ A`, from `H` to `G`. -/
 noncomputable def UlmStage.symm (s : UlmStage p (G := G) (H := H)) :
     UlmStage p (G := H) (H := G) where
   A := s.B
@@ -483,8 +518,7 @@ noncomputable def UlmStage.symm (s : UlmStage p (G := G) (H := H)) :
     intro b α
     simpa using (s.hφ (s.e.symm b) α).symm
 
-/-- A height-preserving stage isomorphism identifies Kaplansky's starred
-subgroups on the two sides. -/
+/-- A stage `e : A ≅ B` at height `α` restricts to an isomorphism `A_α^* ≅ B_α^*`. -/
 noncomputable def kaplanskyStarEquiv
     {α : Ordinal.{0}} (s : UlmStageAt p (G := G) (H := H) α) :
     kaplanskyStar p s.A α ≃+ kaplanskyStar p s.B α where
@@ -543,6 +577,7 @@ noncomputable def kaplanskyStarEquiv
       (s.e.map_add ⟨(x : G), x.property.1⟩ ⟨(y : G), y.property.1⟩)
 
 omit hp in
+/-- The isomorphism `A_α^* ≅ B_α^*` carries `A_{α+1}` onto `B_{α+1}`. -/
 lemma kaplanskyStarEquiv_map_stageAtSucc
     {α : Ordinal.{0}} (s : UlmStageAt p (G := G) (H := H) α) :
     (stageAtSuccInStar p s.A α).map
@@ -577,8 +612,8 @@ lemma kaplanskyStarEquiv_map_stageAtSucc
     rw [heq]
     exact hy.2
 
-/-- The stage isomorphism induces an additive equivalence between the finite
-source quotients in Kaplansky's range maps. -/
+/-- A stage `e : A ≅ B` at height `α` induces an isomorphism
+`A_α^* / A_{α+1} ≅ B_α^* / B_{α+1}` between the sources of Kaplansky's maps. -/
 noncomputable def kaplanskyDomainEquiv
     {α : Ordinal.{0}} (s : UlmStageAt p (G := G) (H := H) α) :
     kaplanskyDomainQuotient p s.A α ≃+
@@ -589,48 +624,33 @@ noncomputable def kaplanskyDomainEquiv
     (kaplanskyStarEquiv p s)
     (kaplanskyStarEquiv_map_stageAtSucc p s)
 
-/-- Corresponding finite stages give Kaplansky source quotients of equal
-`ZMod p`-dimension. -/
+/-- The sources `A_α^* / A_{α+1}` and `B_α^* / B_{α+1}` of Kaplansky's maps on the two sides of
+a stage at height `α` have the same dimension over `ℤ/p`. -/
 theorem kaplanskyDomain_rank_eq
     {α : Ordinal.{0}} (s : UlmStageAt p (G := G) (H := H) α) :
     Module.rank (ZMod p) (kaplanskyDomainQuotient p s.A α) =
-      Module.rank (ZMod p) (kaplanskyDomainQuotient p s.B α) := by
-  let E := kaplanskyDomainEquiv p s
-  let L :
-      kaplanskyDomainQuotient p s.A α →ₗ[ZMod p]
-        kaplanskyDomainQuotient p s.B α :=
-    E.toAddMonoidHom.toZModLinearMap p
-  let LE :
-      kaplanskyDomainQuotient p s.A α ≃ₗ[ZMod p]
-        kaplanskyDomainQuotient p s.B α :=
-    LinearEquiv.ofBijective L E.bijective
-  exact LinearEquiv.rank_eq LE
+      Module.rank (ZMod p) (kaplanskyDomainQuotient p s.B α) :=
+  LinearEquiv.rank_eq <| LinearEquiv.ofBijective
+    ((kaplanskyDomainEquiv p s).toAddMonoidHom.toZModLinearMap p)
+    (kaplanskyDomainEquiv p s).bijective
 
-/-- Kaplansky's source quotient is finite-dimensional when the stage itself
-is finite. -/
+/-- For a finite subgroup `S`, the source `S_α^* / S_{α+1}` of Kaplansky's map is
+finite-dimensional over `ℤ/p`. -/
 theorem kaplanskyDomain_module_finite
     (S : AddSubgroup G) (hSfinite : Set.Finite (S : Set G))
     (α : Ordinal.{0}) :
     Module.Finite (ZMod p) (kaplanskyDomainQuotient p S α) := by
-  have hstar :
-      Set.Finite (kaplanskyStar p S α : Set G) :=
-    hSfinite.subset (by
-      intro x hx
-      exact hx.1)
-  letI : Finite (kaplanskyStar p S α) := hstar.to_subtype
-  letI : Finite (kaplanskyDomainQuotient p S α) :=
-    Finite.of_surjective
-      (QuotientAddGroup.mk' (stageAtSuccInStar p S α))
-      (QuotientAddGroup.mk'_surjective _)
-  apply Module.Finite.of_fg_top
-  rw [← Submodule.span_univ]
-  exact Submodule.fg_span Set.finite_univ
+  have : Finite (kaplanskyStar p S α) := (hSfinite.subset fun _ hx ↦ hx.1).to_subtype
+  have : Finite (kaplanskyDomainQuotient p S α) :=
+    Finite.of_surjective _ (QuotientAddGroup.mk'_surjective (stageAtSuccInStar p S α))
+  infer_instance
 
-/-- Non-surjectivity of Kaplansky's range map transfers across a finite
-height-preserving stage when the ordinary Ulm invariants at `α` agree.
+/-- If `f_G(α) = f_H(α)` and Kaplansky's map for `A` at `α` is not onto, then neither is the
+map for `B`, for any stage `e : A ≅ B` at height `α`.
 
-Finiteness of the source quotient is essential here: injective endomorphisms
-of infinite-dimensional spaces need not be onto. -/
+Finiteness of `A` and `B` is essential: the two maps are injective with isomorphic
+finite-dimensional sources, and an injective linear map between spaces of the same finite
+dimension is onto. -/
 theorem kaplansky_not_surjective_transfer
     {α : Ordinal.{0}} (s : UlmStageAt p (G := G) (H := H) α)
     (hinv :
@@ -639,134 +659,59 @@ theorem kaplansky_not_surjective_transfer
     ¬ Function.Surjective (kaplanskyMap p s.B α) := by
   intro hHsurj
   let DA := kaplanskyDomainQuotient p s.A α
-  let DB := kaplanskyDomainQuotient p s.B α
   let PG := ulmQuotient p α (G := G)
-  let PH := ulmQuotient p α (G := H)
-  let UG : DA →ₗ[ZMod p] PG :=
-    kaplanskyLinearMap p s.A α (kaplanskyMap p s.A α)
-  let UH : DB →ₗ[ZMod p] PH :=
-    kaplanskyLinearMap p s.B α (kaplanskyMap p s.B α)
-  letI : Module.Finite (ZMod p) DA :=
-    kaplanskyDomain_module_finite p s.A s.hAfinite α
-  letI : Module.Finite (ZMod p) DB :=
-    kaplanskyDomain_module_finite p s.B s.hBfinite α
-  have hUHinj : Function.Injective UH :=
-    kaplanskyMap_injective p s.B α
-  have hUHsurj : Function.Surjective UH := hHsurj
-  let EH : DB ≃ₗ[ZMod p] PH :=
-    LinearEquiv.ofBijective UH ⟨hUHinj, hUHsurj⟩
-  letI : Module.Finite (ZMod p) PH :=
-    Module.Finite.of_surjective UH hUHsurj
-  have hrankDA_PH :
-      Module.rank (ZMod p) DA = Module.rank (ZMod p) PH := by
-    calc
-      Module.rank (ZMod p) DA = Module.rank (ZMod p) DB :=
-        kaplanskyDomain_rank_eq p s
-      _ = Module.rank (ZMod p) PH := LinearEquiv.rank_eq EH
-  have hrankDA_PG :
-      Module.rank (ZMod p) DA = Module.rank (ZMod p) PG := by
-    exact hrankDA_PH.trans hinv.symm
-  have hrankPG_nat :
-      Module.rank (ZMod p) PG =
-        (Module.finrank (ZMod p) DA : Cardinal) := by
-    exact hrankDA_PG.symm.trans
+  let UG : DA →ₗ[ZMod p] PG := kaplanskyLinearMap p s.A α (kaplanskyMap p s.A α)
+  have : Module.Finite (ZMod p) DA := kaplanskyDomain_module_finite p s.A s.hAfinite α
+  -- On the `H` side the map is bijective, so `dim DA = dim (B_α^* / B_{α+1}) = f_H(α) = f_G(α)`.
+  let EH : kaplanskyDomainQuotient p s.B α ≃ₗ[ZMod p] ulmQuotient p α (G := H) :=
+    LinearEquiv.ofBijective (kaplanskyLinearMap p s.B α (kaplanskyMap p s.B α))
+      ⟨kaplanskyMap_injective p s.B α, hHsurj⟩
+  have hrankPG_nat : Module.rank (ZMod p) PG = (Module.finrank (ZMod p) DA : Cardinal) :=
+    (((kaplanskyDomain_rank_eq p s).trans EH.rank_eq).trans hinv.symm).symm.trans
       (Module.finrank_eq_rank (R := ZMod p) (M := DA)).symm
-  letI : Module.Finite (ZMod p) PG :=
-    Module.finite_of_rank_eq_nat hrankPG_nat
-  have hfinPG :
-      Module.finrank (ZMod p) PG = Module.finrank (ZMod p) DA :=
-    Module.finrank_eq_of_rank_eq hrankPG_nat
-  have hUGinj : Function.Injective UG :=
-    kaplanskyMap_injective p s.A α
-  have hUGsurj : Function.Surjective UG :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfinPG.symm).mp hUGinj
-  exact hGroom hUGsurj
+  -- So `UG : DA → PG` is an injective map between spaces of the same finite dimension.
+  have : Module.Finite (ZMod p) PG := Module.finite_of_rank_eq_nat hrankPG_nat
+  have hUGinj : Function.Injective UG := kaplanskyMap_injective p s.A α
+  exact hGroom <| (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (Module.finrank_eq_of_rank_eq hrankPG_nat).symm).mp hUGinj
 
-omit hp in
- /-- Trivial extension when the prescribed generator is already in the domain subgroup. -/
-lemma extend_by_one_of_mem
-    {A : AddSubgroup G}
-    {B : AddSubgroup H} (hB : IsPure p B)
-    (φ : A →+ B) (hφ : IsHeightPresOn p φ)
-    {g : G} (hg : g ∈ A) :
-    ∃ (A' : AddSubgroup G) (hAA' : A ≤ A') (_ : g ∈ A')
-      (B' : AddSubgroup H) (_ : IsPure p B') (_ : B ≤ B')
-      (φ' : A' →+ B'),
-        IsHeightPresOn p φ' ∧
-        ∀ a : A, (φ' ⟨a, hAA' a.prop⟩ : H) = φ a := by
-  refine ⟨A, le_rfl, hg, B, hB, le_rfl, φ, hφ, ?_⟩
-  intro a
-  rfl
+/-! ## Adjoining one element -/
 
-omit hp in
-/-- Trivial finite-stage extension when the prescribed generator is already in
-the domain subgroup. -/
-lemma extend_by_one_fg_of_mem
-    {A : AddSubgroup G} (hA : IsPure p A) (hAfg : A.FG)
-    {B : AddSubgroup H} (hB : IsPure p B) (hBfg : B.FG)
-    (φ : A →+ B) (hφ : IsHeightPresOn p φ)
-    {g : G} (hg : g ∈ A) :
-    ∃ (A' : AddSubgroup G) (_ : IsPure p A') (_ : A'.FG) (hAA' : A ≤ A') (_ : g ∈ A')
-      (B' : AddSubgroup H) (_ : IsPure p B') (_ : B'.FG) (_ : B ≤ B')
-      (φ' : A' →+ B'),
-        IsHeightPresOn p φ' ∧
-        ∀ a : A, (φ' ⟨a, hAA' a.prop⟩ : H) = φ a := by
-  refine ⟨A, hA, hAfg, le_rfl, hg, B, hB, hBfg, le_rfl, φ, hφ, ?_⟩
-  intro a
-  rfl
-
-/-- Adjoin one element to a subgroup by taking the supremum with its cyclic closure. -/
+/-- `A + ⟨g⟩`, the subgroup generated by `A` and `g`. -/
 def adjoinElem (A : AddSubgroup G) (g : G) : AddSubgroup G :=
   A ⊔ AddSubgroup.closure ({g} : Set G)
 
-lemma le_adjoinElem (A : AddSubgroup G) (g : G) : A ≤ adjoinElem A g := by
-  exact le_sup_left
+lemma le_adjoinElem (A : AddSubgroup G) (g : G) : A ≤ adjoinElem A g :=
+  le_sup_left
 
 lemma mem_adjoinElem_right (A : AddSubgroup G) (g : G) :
-    g ∈ adjoinElem A g := by
-  exact
-    (show AddSubgroup.closure ({g} : Set G) ≤ adjoinElem A g from le_sup_right)
-      (AddSubgroup.subset_closure (by simp))
+    g ∈ adjoinElem A g :=
+  AddSubgroup.mem_sup_right (AddSubgroup.subset_closure (Set.mem_singleton g))
 
+/-- `A + ⟨g⟩` is finitely generated when `A` is. -/
 lemma adjoinElem_fg {A : AddSubgroup G} (hAfg : A.FG) (g : G) :
-    (adjoinElem A g).FG := by
-  classical
-  unfold adjoinElem
-  refine hAfg.sup ?_
-  exact (AddSubgroup.fg_iff _).2 ⟨{g}, rfl, Set.finite_singleton g⟩
+    (adjoinElem A g).FG :=
+  hAfg.sup ((AddSubgroup.fg_iff _).2 ⟨{g}, rfl, Set.finite_singleton g⟩)
 
-/-- Adjoining one element to a finite subgroup of a primary group remains finite. -/
+/-- In a `p`-group, `A + ⟨g⟩` is finite when `A` is: it is finitely generated and torsion. -/
 lemma adjoinElem_finite
     (hG : IsPrimaryPGroup p G)
     {A : AddSubgroup G} (hAfinite : Set.Finite (A : Set G)) (g : G) :
     Set.Finite (adjoinElem A g : Set G) := by
-  have hAfg : A.FG :=
-    (AddSubgroup.fg_iff A).2 ⟨(A : Set G), by simp, hAfinite⟩
-  have hadjfg : (adjoinElem A g).FG := adjoinElem_fg hAfg g
-  letI : AddGroup.FG (adjoinElem A g) :=
-    (AddGroup.fg_iff_addSubgroup_fg (adjoinElem A g)).2 hadjfg
-  have htors : AddMonoid.IsTorsion (adjoinElem A g) := by
-    intro z
+  have : AddGroup.FG (adjoinElem A g) := (AddGroup.fg_iff_addSubgroup_fg _).2 <|
+    adjoinElem_fg ((AddSubgroup.fg_iff A).2 ⟨(A : Set G), by simp, hAfinite⟩) g
+  have : Finite (adjoinElem A g) := AddCommGroup.finite_of_fg_isAddTorsion _ fun z ↦ by
     obtain ⟨n, hn⟩ := hG (z : G)
-    rw [isOfFinAddOrder_iff_nsmul_eq_zero]
-    refine ⟨p ^ n, pow_pos hp.out.pos n, ?_⟩
-    apply Subtype.ext
-    exact hn
-  letI : Finite (adjoinElem A g) :=
-    AddCommGroup.finite_of_fg_torsion (adjoinElem A g) htors
-  have hrange :
-      Set.range (fun z : adjoinElem A g ↦ (z : G)) =
-        (adjoinElem A g : Set G) := by
-    ext z
-    simp
-  rw [← hrange]
-  exact Set.finite_range _
+    exact isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨p ^ n, pow_pos hp.out.pos n, Subtype.ext hn⟩
+  exact (Set.finite_range ((↑) : adjoinElem A g → G)).subset fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩
 
+/-- `A + ⟨g⟩ = A ⊔ ℤ g`. -/
 lemma adjoinElem_eq_sup_zmultiples (A : AddSubgroup G) (g : G) :
     adjoinElem A g = A ⊔ AddSubgroup.zmultiples g := by
   unfold adjoinElem
   rw [AddSubgroup.zmultiples_eq_closure]
 
+/-- The elements of `A + ⟨g⟩` are the sums `a + n g` with `a ∈ A` and `n ∈ ℤ`. -/
 lemma mem_adjoinElem_iff {A : AddSubgroup G} {g x : G} :
     x ∈ adjoinElem A g ↔ ∃ a ∈ A, ∃ n : ℤ, a + n • g = x := by
   rw [adjoinElem_eq_sup_zmultiples]
@@ -778,39 +723,20 @@ lemma mem_adjoinElem_iff {A : AddSubgroup G} {g x : G} :
   · rintro ⟨a, ha, n, rfl⟩
     exact AddSubgroup.add_mem_sup ha <| AddSubgroup.mem_zmultiples_iff.mpr ⟨n, rfl⟩
 
+/-- If `g ∉ A` but `p g ∈ A`, then `k g ∈ A` only when `p ∣ k`. -/
 lemma dvd_of_zsmul_mem_of_not_mem
     {A : AddSubgroup G} {g : G}
     (hg_notin : g ∉ A) (hpg_in : p • g ∈ A)
     (k : ℤ) (hk : k • g ∈ A) : (↑p : ℤ) ∣ k := by
-  let qg : G ⧸ A := QuotientAddGroup.mk g
-  have hkq : k • qg = 0 := by
-    change QuotientAddGroup.mk (k • g) = 0
-    rw [QuotientAddGroup.eq_zero_iff]
-    exact hk
-  have hpq : p • qg = 0 := by
-    change QuotientAddGroup.mk (p • g) = 0
-    rw [QuotientAddGroup.eq_zero_iff]
-    exact hpg_in
-  have hq_ne : qg ≠ 0 := by
-    intro hq
-    apply hg_notin
-    rw [QuotientAddGroup.eq_zero_iff] at hq
-    exact hq
-  have horder_dvd : addOrderOf qg ∣ p := by
-    rw [addOrderOf_dvd_iff_nsmul_eq_zero]
-    simpa using hpq
-  have horder_eq : addOrderOf qg = p := by
-    rw [Nat.dvd_prime hp.1] at horder_dvd
-    rcases horder_dvd with horder_one | horder_eq
-    · exfalso
-      apply hq_ne
-      have hzero : (1 : ℕ) • qg = 0 := by
-        rw [← horder_one]
-        exact addOrderOf_nsmul_eq_zero qg
-      simpa using hzero
-    · exact horder_eq
-  exact horder_eq ▸ addOrderOf_dvd_iff_zsmul_eq_zero.mpr hkq
+  -- The class of `g` in `G / A` is nonzero and killed by `p`, so it has order exactly `p`.
+  have horder : addOrderOf (QuotientAddGroup.mk g : G ⧸ A) = p :=
+    addOrderOf_eq_prime ((QuotientAddGroup.eq_zero_iff _).2 hpg_in)
+      (mt (QuotientAddGroup.eq_zero_iff _).1 hg_notin)
+  exact horder ▸ addOrderOf_dvd_iff_zsmul_eq_zero.mpr ((QuotientAddGroup.eq_zero_iff _).2 hk)
 
+/-- Let `g ∉ A` with `p g ∈ A`, and let `h ∈ H` with `p h = φ (p g)`. Then
+`a + n g ↦ φ a + n h` is a well-defined homomorphism on `A + ⟨g⟩` extending `φ` and sending `g`
+to `h`. (Its codomain is `H`, written as the subgroup `⊤`.) -/
 lemma socle_extend_build_map
     {A : AddSubgroup G} {B : AddSubgroup H}
     (φ : A →+ B)
@@ -865,82 +791,9 @@ lemma socle_extend_build_map
     rw [← hψg]
     simpa [χ] using hφ0ψ (0, 1)
 
-lemma phi_zsmul_eq_zsmul_h
-    {A : AddSubgroup G} {B : AddSubgroup H}
-    (φ : A →+ B)
-    {g : G} (hg_notin : g ∉ A) (hpg_in : p • g ∈ A)
-    {h : H} (hh_eq : p • h = (↑(φ ⟨p • g, hpg_in⟩) : H))
-    (k : ℤ) (hk : k • g ∈ A) :
-    (↑(φ ⟨k • g, hk⟩) : H) = k • h := by
-  obtain ⟨m, hm⟩ := dvd_of_zsmul_mem_of_not_mem (p := p) hg_notin hpg_in k hk
-  calc
-    (↑(φ ⟨k • g, hk⟩) : H)
-        = (↑(φ ⟨m • (p • g), by
-              simpa [hm, mul_zsmul, Int.mul_comm, Int.mul_left_comm,
-                Int.mul_assoc] using hk⟩) : H) := by
-            congr 2
-            simp [hm, mul_zsmul, Int.mul_comm]
-    _ = m • (↑(φ ⟨p • g, hpg_in⟩) : H) := by
-          have hmap :
-              φ ⟨m • (p • g), by
-                exact A.zsmul_mem hpg_in m⟩ = m • φ ⟨p • g, hpg_in⟩ := by
-            exact φ.map_zsmul ⟨p • g, hpg_in⟩ m
-          exact congrArg Subtype.val hmap
-    _ = m • (p • h) := by
-          rw [← hh_eq]
-    _ = k • h := by
-          simp [hm, mul_zsmul, Int.mul_comm]
-
-lemma extend_well_defined
-    {A : AddSubgroup G} {B : AddSubgroup H}
-    (φ : A →+ B)
-    {g : G} (hg_notin : g ∉ A) (hpg_in : p • g ∈ A)
-    {h : H} (hh_eq : p • h = (↑(φ ⟨p • g, hpg_in⟩) : H))
-    {a₁ a₂ : G} {n₁ n₂ : ℤ} (ha₁ : a₁ ∈ A) (ha₂ : a₂ ∈ A)
-    (heq : a₁ + n₁ • g = a₂ + n₂ • g) :
-    (↑(φ ⟨a₁, ha₁⟩) : H) + n₁ • h = (↑(φ ⟨a₂, ha₂⟩) : H) + n₂ • h := by
-  have hrepr' : a₁ - a₂ = n₂ • g - n₁ • g := by
-    exact sub_eq_sub_iff_add_eq_add.mpr (by simpa [add_comm, add_left_comm, add_assoc] using heq)
-  have hrepr : a₁ - a₂ = (n₂ - n₁) • g := by
-    simpa [sub_eq_add_neg, add_zsmul] using hrepr'
-  have hkg : (n₂ - n₁) • g ∈ A := by
-    rw [← hrepr]
-    exact A.sub_mem ha₁ ha₂
-  have hphi :
-      (φ ⟨(n₂ - n₁) • g, hkg⟩ : H) = (n₂ - n₁) • h := by
-    exact phi_zsmul_eq_zsmul_h (p := p) φ hg_notin hpg_in hh_eq (n₂ - n₁) hkg
-  have hsub :
-      (φ ⟨a₁ - a₂, A.sub_mem ha₁ ha₂⟩ : H) = (n₂ - n₁) • h := by
-    have hsame :
-        (⟨a₁ - a₂, A.sub_mem ha₁ ha₂⟩ : A) = ⟨(n₂ - n₁) • g, hkg⟩ := by
-      apply Subtype.ext
-      exact hrepr
-    simpa [hsame] using hphi
-  have hmap_sub :
-      (φ ⟨a₁ - a₂, A.sub_mem ha₁ ha₂⟩ : H) =
-        (φ ⟨a₁, ha₁⟩ : H) - (φ ⟨a₂, ha₂⟩ : H) := by
-    exact congrArg (fun z : B ↦ (z : H)) (φ.map_sub ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩)
-  have hdiff :
-      (φ ⟨a₁, ha₁⟩ : H) - (φ ⟨a₂, ha₂⟩ : H) = (n₂ - n₁) • h := by
-    exact hmap_sub.symm.trans hsub
-  have hsum :
-      (φ ⟨a₁, ha₁⟩ : H) = (n₂ - n₁) • h + (φ ⟨a₂, ha₂⟩ : H) := by
-    rwa [sub_eq_iff_eq_add] at hdiff
-  calc
-    (↑(φ ⟨a₁, ha₁⟩) : H) + n₁ • h = ((n₂ - n₁) • h + (φ ⟨a₂, ha₂⟩ : H)) + n₁ • h := by
-      rw [hsum]
-    _ = (↑(φ ⟨a₂, ha₂⟩) : H) + ((n₂ - n₁) • h + n₁ • h) := by
-      abel
-    _ = (↑(φ ⟨a₂, ha₂⟩) : H) + ((n₂ - n₁ + n₁) • h) := by
-      rw [← add_zsmul]
-    _ = (↑(φ ⟨a₂, ha₂⟩) : H) + n₂ • h := by
-      congr 1
-      abel
-
-/-- If `x` has exact height `α`, is proper over `A`, and `p • x ∈ A`,
-then no coefficient prime to `p` can move a translate of `x` into
-`G_(α+1)`.  This is the filtration form of the height calculation used
-when Kaplansky says the extended map is still height-preserving. -/
+/-- Let `x` have height exactly `α`, be proper over `A`, and satisfy `p x ∈ A`. If `p ∤ n`,
+then no `a + n x` with `a ∈ A` lies in `G_{α+1}`: otherwise, inverting `n` modulo `p` would move
+`x` itself into `G_{α+1}` by an element of `A`. -/
 lemma not_mem_succ_add_zsmul_of_proper
     {A : AddSubgroup G} {x : G} {α : Ordinal.{0}}
     (hxα : x ∈ ulmSubgroup p α (G := G))
@@ -950,6 +803,8 @@ lemma not_mem_succ_add_zsmul_of_proper
     (a : A) (n : ℤ) (hn : ¬ (p : ℤ) ∣ n) :
     (a : G) + n • x ∉ ulmSubgroup p (Order.succ α) (G := G) := by
   intro hz
+  -- Bézout: `u n + v p = 1` with `u = n.gcdA p` and `v = n.gcdB p`. Then
+  -- `x + (u a - v p x) = u (a + n x) ∈ G_{α+1}`, contradicting properness of `x`.
   have hcop_nat : Nat.Coprime p n.natAbs := by
     refine (Nat.Prime.coprime_iff_not_dvd Fact.out).2 ?_
     intro hdiv
@@ -987,11 +842,10 @@ lemma not_mem_succ_add_zsmul_of_proper
     exact (ulmSubgroup p (Order.succ α)).zsmul_mem hz _
   exact (isProper_iff_forall_not_mem_succ p _ hxα hxSucc).1 hxProper s hxsSucc
 
-/-- The elementwise filtration calculation behind the one-generator
-extension.  If `x` and `w` have the same exact height, are proper over the
-matched subgroups, and satisfy the same `p`-relation, then corresponding
-normal forms `a + n • x` and `φ(a) + n • w` lie in exactly the same Ulm
-subgroups. -/
+/-- The height calculation behind the one-step extension. Let `φ : A → B` preserve heights, and
+let `x ∈ G` and `w ∈ H` both have height exactly `α`, be proper over `A` and `B` respectively,
+and satisfy `p x ∈ A` and `p w = φ (p x)`. Then `a + n x ∈ G_β` iff `φ a + n w ∈ H_β`, for all
+`a ∈ A`, `n ∈ ℤ` and ordinals `β`. -/
 lemma proper_adjoin_rep_mem_iff
     {A : AddSubgroup G} {B : AddSubgroup H}
     (φ : A →+ B) (hφ : IsHeightPresOn p φ)
@@ -1037,9 +891,9 @@ lemma proper_adjoin_rep_mem_iff
             (by rw [hpw]; exact (φ ⟨p • x, hpxA⟩).prop) (φ a) n hn
           (ulmSubgroup_antitone p hsuccβ hmem))
 
-/-- The quotient-built homomorphism on `A + ⟨x⟩` is height-preserving once
-the chosen image `w` satisfies Kaplansky's exact-height and properness
-conditions. -/
+/-- Let `φ : A → B` preserve heights, `x ∉ A` with `p x ∈ A`, and `w ∈ H` with `p w = φ (p x)`.
+If `x` and `w` both have height exactly `α` and are proper over `A` and `B` respectively, then
+`a + n x ↦ φ a + n w` is a height-preserving homomorphism on `A + ⟨x⟩` extending `φ`. -/
 lemma socle_extend_build_map_heightPres
     {A : AddSubgroup G} {B : AddSubgroup H}
     (φ : A →+ B) (hφ : IsHeightPresOn p φ)
@@ -1088,10 +942,11 @@ lemma socle_extend_build_map_heightPres
     proper_adjoin_rep_mem_iff p φ hφ hxα hxSucc hwα hwSucc
       hxProper hwProper hpxA hpw aA n
 
-/-- Once the target representative required on page 30 has been found, the
-actual finite-stage extension is formal algebra: build the quotient map,
-restrict its codomain to its range, and use height preservation for
-injectivity. -/
+/-- **Extension once an image is chosen.** Let `e : A ≅ B` be a stage, `x ∉ A` with `p x ∈ A`,
+and `w ∈ H` with `p w = e (p x)`, where `x` and `w` both have height exactly `α` and are proper
+over `A` and `B`. Then `e` extends to a stage with domain `A + ⟨x⟩`: the map
+`a + n x ↦ e a + n w` preserves heights, hence is injective because `G` is reduced, and its image
+is finite. -/
 lemma kaplansky_extend_one_of_target
     (hG : IsReducedPGroup p G)
     (s : UlmStage p (G := G) (H := H))
@@ -1118,7 +973,7 @@ lemma kaplansky_extend_one_of_target
   have hrange_inj : Function.Injective raw.rangeRestrict := fun a b hab ↦
     hf_inj (Subtype.ext (by simpa [raw] using congrArg Subtype.val hab))
   have hA'finite : Set.Finite (A' : Set G) := adjoinElem_finite (p := p) hG.primary s.hAfinite x
-  letI : Finite A' := hA'finite.to_subtype
+  have : Finite A' := hA'finite.to_subtype
   let s' : UlmStage p (G := G) (H := H) :=
     { A := A'
       B := B'
@@ -1126,7 +981,7 @@ lemma kaplansky_extend_one_of_target
       hBfinite := Set.finite_range raw
       e := AddEquiv.ofBijective raw.rangeRestrict
         ⟨hrange_inj, AddMonoidHom.rangeRestrict_surjective raw⟩
-      hφ := fun a β ↦ by simpa [raw] using hfheight a β }
+      hφ := fun a β ↦ hfheight a β }
   have hAA : s.A ≤ s'.A := le_adjoinElem s.A x
   -- Every old target element is the image of its own preimage, which the
   -- extension still sends where `s.e` did.
@@ -1139,9 +994,9 @@ lemma kaplansky_extend_one_of_target
   exact ⟨s', hAA, hBB, mem_adjoinElem_right s.A x, fun a ↦ hfA a⟩
 
 omit hp in
-/-- A finite coset has a representative satisfying both of Kaplansky's
-normalizations: first maximize the height of the representative, then, among
-the proper representatives, maximize the height of its `p`-multiple. -/
+/-- **Kaplansky's normalization.** For a finite subgroup `A`, every coset `g + A` has a
+representative `x` that is proper over `A` (of maximal height in the coset) and such that `p x`
+has maximal height among the proper representatives. -/
 lemma exists_kaplanskyNormalized
     {A : AddSubgroup G} (hAfinite : Set.Finite (A : Set G)) (g : G) :
     ∃ x : G,
@@ -1158,10 +1013,7 @@ lemma exists_kaplanskyNormalized
     have haa : a₀ + (a : G) ∈ A := A.add_mem ha₀A a.prop
     simpa [add_assoc] using ha₀max (a₀ + (a : G)) haa
   let C : Set G := {a | a ∈ A ∧ IsProper p A (g + a)}
-  have hCfinite : C.Finite :=
-    hAfinite.subset (by
-      intro a ha
-      exact ha.1)
+  have hCfinite : C.Finite := hAfinite.subset fun _ ha ↦ ha.1
   have hCne : C.Nonempty := ⟨a₀, ha₀A, ha₀proper⟩
   obtain ⟨a, haC, hamax⟩ :=
     Set.exists_max_image C (fun a ↦ ulmHeight p (p • (g + a)))
@@ -1169,16 +1021,13 @@ lemma exists_kaplanskyNormalized
   refine ⟨g + a, by simpa using haC.1, haC.2, ?_⟩
   intro y hyA hyProper
   have hyrepr : g + (y - g) = y := by abel
-  have hyC : y - g ∈ C := by
-    refine ⟨hyA, ?_⟩
-    simpa [hyrepr] using hyProper
+  have hyC : y - g ∈ C := ⟨hyA, by simpa [hyrepr] using hyProper⟩
   simpa [hyrepr] using hamax (y - g) hyC
 
-/-- Kaplansky's Case I target construction.
-
-If `p • x` has exact height `α+1`, any height-`α` root of its image is
-automatically proper over the target stage.  The proof uses the second
-normalization of `x` to rule out a higher translate. -/
+/-- **Choice of the image, Case I.** Let `e : A ≅ B` be a stage at height `α`, and let `x` have
+height exactly `α`, be proper over `A`, satisfy `p x ∈ A`, and have `p x` of maximal height among
+the proper elements of `x + A`. If `p x ∉ G_{α+2}`, there is `w ∈ H` with `p w = e (p x)` of
+height exactly `α` that is proper over `B`: any root of `e (p x)` in `H_α` will do. -/
 lemma exists_kaplanskyTarget_caseI
     {α : Ordinal.{0}} (s : UlmStageAt p (G := G) (H := H) α)
     {x : G}
@@ -1197,10 +1046,10 @@ lemma exists_kaplanskyTarget_caseI
       IsProper p s.B w := by
   have hxHeight : ulmHeight p x = (α : WithTop Ordinal.{0}) :=
     ulmHeight_eq_of_mem_not_mem_succ p x α hxα hxSucc
-  -- `x ∈ G_α` puts `p • x` in `G_{α+1}`, so its image has a root `w ∈ H_α`.
+  -- Step 1: `x ∈ G_α` puts `p x` in `G_{α+1}`, so its image has a root `w ∈ H_α`.
+  -- Since `p x ∉ G_{α+2}`, the root has height exactly `α`.
   have hzSucc : (s.e ⟨p • x, hpxA⟩ : H) ∈ ulmSubgroup p (Order.succ α) (G := H) :=
     (s.hφ_succ _).mp (by rw [ulmSubgroup_succ]; exact ⟨x, hxα, rfl⟩)
-  -- Case I says `p • x ∉ G_{α+2}`, so the root has exact height `α`.
   have hzSuccSucc :
       (s.e ⟨p • x, hpxA⟩ : H) ∉ ulmSubgroup p (Order.succ (Order.succ α)) (G := H) :=
     fun hz ↦ hcaseI ((s.hφ_succSucc _).mpr hz)
@@ -1209,8 +1058,8 @@ lemma exists_kaplanskyTarget_caseI
   have hwSucc : w ∉ ulmSubgroup p (Order.succ α) (G := H) := fun hw ↦
     hzSuccSucc (by rw [← hpw, ulmSubgroup_succ]; exact ⟨w, hw, rfl⟩)
   refine ⟨w, hpw, hwα, hwSucc, ?_⟩
-  -- Properness of `w`: a target translate `w + t` of height `> α` would pull
-  -- back to a translate of `x` whose `p`-multiple beats the maximal height.
+  -- Step 2: `w` is proper over `B`. Suppose `w + t ∈ H_{α+1}` with `t ∈ B`. Then `t ∈ H_α`, so
+  -- `a = e⁻¹ t ∈ G_α`, and `y = x + a` is a proper element of `x + A` of height exactly `α`.
   refine (isProper_iff_forall_not_mem_succ p s.B hwα hwSucc).2 fun t hwtSucc ↦ ?_
   have htα : (t : H) ∈ ulmSubgroup p α (G := H) := by
     simpa using (ulmSubgroup p α (G := H)).sub_mem
@@ -1231,7 +1080,7 @@ lemma exists_kaplanskyTarget_caseI
   have hycoset : y - x ∈ s.A := by simp [y]
   have hpyA : p • y ∈ s.A := by
     simpa [y, smul_add] using s.A.add_mem hpxA (s.A.nsmul_mem a.prop p)
-  -- The image of `p • y` is `p • (w + t)`, which lies in `H_{α+2}`.
+  -- Step 3: `e (p y) = p (w + t) ∈ H_{α+2}`, so `p y ∈ G_{α+2}`.
   have hepy : (s.e ⟨p • y, hpyA⟩ : H) = p • (w + (t : H)) := by
     have hdecomp : (⟨p • y, hpyA⟩ : s.A) = ⟨p • x, hpxA⟩ + p • a :=
       Subtype.ext (by simp [y, smul_add])
@@ -1242,19 +1091,20 @@ lemma exists_kaplanskyTarget_caseI
     (s.hφ_succSucc _).mpr <| by
       rw [hepy, ulmSubgroup_succ]
       exact ⟨w + (t : H), hwtSucc, rfl⟩
-  -- But `y` is a proper translate of `x`, so maximality caps `h(p • y)` at `α+1`.
+  -- Step 4: but maximality gives `h(p y) ≤ h(p x) ≤ α + 1`, a contradiction.
   exact absurd
     ((coe_le_ulmHeight_of_mem p (p • y) _ hpySuccSucc).trans
       ((hpxMax y hycoset hyProper).trans
         (ulmHeight_le_of_not_mem_succ p (p • x) (Order.succ α) hcaseI)))
     (not_le_of_gt (WithTop.coe_lt_coe.mpr (Order.lt_succ (Order.succ α))))
 
-/-- Kaplansky's Case II target construction.
-
-When `p • x` lies two levels higher, subtract a higher root to expose a
-proper exact-height socle element.  The canonical range lemma and equality of
-the ordinary Ulm invariant transfer the resulting room to the target side;
-adding that target socle element to a higher root gives the required image. -/
+/-- **Choice of the image, Case II.** Let `e : A ≅ B` be a stage at height `α` with
+`f_G(α) = f_H(α)`, and let `x` have height exactly `α`, be proper over `A`, and satisfy `p x ∈ A`.
+If `p x ∈ G_{α+2}`, there is `w ∈ H` with `p w = e (p x)` of height exactly `α` that is proper
+over `B`. Here Kaplansky's map does the work: subtracting from `x` a root of `p x` in `G_{α+1}`
+gives an element of `P_α` of height exactly `α`, proper over `A`, so Kaplansky's map for `A` is
+not onto; hence neither is the map for `B`, which yields an element `w₀ ∈ P_α` of height exactly
+`α` proper over `B`, and `w` is `w₀` plus a root of `e (p x)` in `H_{α+1}`. -/
 lemma exists_kaplanskyTarget_caseII
     {α : Ordinal.{0}} (s : UlmStageAt p (G := G) (H := H) α)
     {x : G}
@@ -1271,8 +1121,8 @@ lemma exists_kaplanskyTarget_caseII
       w ∈ ulmSubgroup p α (G := H) ∧
       w ∉ ulmSubgroup p (Order.succ α) (G := H) ∧
       IsProper p s.B w := by
-  -- Case II gives `p • x = p • v` with `v ∈ G_{α+1}`, so `q = x - v` is a socle
-  -- element of exact height `α`, still proper over the stage.
+  -- Step 1: `p x = p v` with `v ∈ G_{α+1}`, so `q = x - v ∈ P_α` has height exactly `α`
+  -- and is proper over `A`.
   obtain ⟨v, hvSucc, hpv⟩ := (ulmSubgroup_succ p (Order.succ α) (G := G)) ▸ hcaseII
   let q : G := x - v
   have hpq : p • q = 0 := by simp [q, smul_sub, hpv]
@@ -1286,16 +1136,16 @@ lemma exists_kaplanskyTarget_caseII
       (isProper_iff_forall_not_mem_succ p s.A hxα hxSucc).1 hxProper a <| by
         rw [show x + (a : G) = q + (a : G) + v by simp [q]; abel]
         exact (ulmSubgroup p (Order.succ α)).add_mem hqa hvSucc
-  -- So the source Kaplansky map misses a class; equal Ulm invariants transfer
-  -- that room to the target side, producing a proper socle element `w₀`.
+  -- Step 2: so Kaplansky's map for `A` is not onto; by `f_G(α) = f_H(α)` neither is the map
+  -- for `B`, which gives `w₀ ∈ P_α` of height exactly `α`, proper over `B`.
   obtain ⟨w₀, hw₀P, hw₀Succ, hw₀Proper⟩ :=
     (kaplanskyMap_not_surjective_iff_proper p s.B α).1
       (kaplansky_not_surjective_transfer p s hinv
         ((kaplanskyMap_not_surjective_iff_proper p s.A α).2
           ⟨q, (mem_pSocleAt p α q).2 ⟨hpq, hqα⟩, hqSucc, hqProper⟩))
   obtain ⟨hpw₀, hw₀α⟩ := (mem_pSocleAt p α w₀).1 hw₀P
-  -- The image of `p • x` lies in `H_{α+2}`, so it is `p • w₂` with `w₂ ∈ H_{α+1}`;
-  -- adding the socle element gives a root of exact height `α`.
+  -- Step 3: `e (p x) ∈ H_{α+2}`, so `e (p x) = p w₂` with `w₂ ∈ H_{α+1}`, and `w = w₀ + w₂`
+  -- is a root of `e (p x)` of height exactly `α`.
   obtain ⟨w₂, hw₂Succ, hpw₂⟩ :=
     (ulmSubgroup_succ p (Order.succ α) (G := H)) ▸ (s.hφ_succSucc ⟨p • x, hpxA⟩).mp hcaseII
   let w : H := w₀ + w₂
@@ -1306,20 +1156,18 @@ lemma exists_kaplanskyTarget_caseII
     rw [show w₀ = w - w₂ by simp [w]]
     exact (ulmSubgroup p (Order.succ α)).sub_mem hw hw₂Succ
   refine ⟨w, hpw, hwα, hwSucc, ?_⟩
-  -- `w` and `w₀` differ by `w₂ ∈ H_{α+1}`, so `w` inherits `w₀`'s properness.
+  -- Step 4: `w` and `w₀` differ by `w₂ ∈ H_{α+1}`, so `w` is proper over `B` as `w₀` is.
   refine (isProper_iff_forall_not_mem_succ p s.B hwα hwSucc).2 fun t hwt ↦
     (isProper_iff_forall_not_mem_succ p s.B hw₀α hw₀Succ).1 hw₀Proper t ?_
   rw [show w₀ + (t : H) = w + (t : H) - w₂ by simp [w]; abel]
   exact (ulmSubgroup p (Order.succ α)).sub_mem hwt hw₂Succ
 
-/-- **Kaplansky's one-step extension from an already normalized element.**
+/-! ## The extension lemma -/
 
-The full `kaplansky_extend_one` theorem below first searches a finite coset for
-such an `x`.  Once `x` is given with exact height `α`, properness, and the
-maximal-`p x` normalization, target selection uses the ordinary Ulm invariant
-only at this single height `α`.  This height-local form is the one needed by
-the below-base band of the ACM construction, where invariant equality is known
-only below a cutoff. -/
+/-- **One-step extension from a normalized element.** Let `e : A ≅ B` be a stage, and let
+`x ∉ A` with `p x ∈ A` have height exactly `α`, be proper over `A`, and have `p x` of maximal
+height among the proper elements of `x + A`. If `f_G(α) = f_H(α)`, then `e` extends to a stage
+whose domain contains `x`. Only the Ulm invariant at the single height `α` is used. -/
 lemma kaplansky_extend_one_of_normalized
     (hG : IsReducedPGroup p G)
     (s : UlmStage p (G := G) (H := H))
@@ -1336,29 +1184,18 @@ lemma kaplansky_extend_one_of_normalized
       (hAA : s.A ≤ s'.A) (_hBB : s.B ≤ s'.B),
       x ∈ s'.A ∧
       ∀ a : s.A, (s'.e ⟨a, hAA a.prop⟩ : H) = s.e a := by
-  obtain ⟨w, hpw, hwα, hwSucc, hwProper⟩ :
-      ∃ w : H,
-        p • w = (s.e ⟨p • x, hpxA⟩ : H) ∧
-        w ∈ ulmSubgroup p α (G := H) ∧
-        w ∉ ulmSubgroup p (Order.succ α) (G := H) ∧
-        IsProper p s.B w := by
-    by_cases hcaseII :
-        p • x ∈
-          ulmSubgroup p (Order.succ (Order.succ α)) (G := G)
-    · exact exists_kaplanskyTarget_caseII p (UlmStage.at (p := p) s α) hinv hpxA
-        hxα hxSucc hxProper hcaseII
-    · exact exists_kaplanskyTarget_caseI p (UlmStage.at (p := p) s α) hpxA
-        hxα hxSucc hxProper
-        hpxMax hcaseII
+  obtain ⟨w, hpw, hwα, hwSucc, hwProper⟩ :=
+    (em (p • x ∈ ulmSubgroup p (Order.succ (Order.succ α)) (G := G))).elim
+      (exists_kaplanskyTarget_caseII p (UlmStage.at (p := p) s α) hinv hpxA hxα hxSucc hxProper)
+      (exists_kaplanskyTarget_caseI p (UlmStage.at (p := p) s α) hpxA hxα hxSucc hxProper
+        hpxMax)
   exact kaplansky_extend_one_of_target p hG s hx_notin hpxA hpw
     hxα hxSucc hwα hwSucc hxProper hwProper
 
-/-- Kaplansky's page-30 one-step extension.
-
-The input condition `p • g ∈ A` is the precise one-step hypothesis.  A
-normalized representative of the coset `g + A` has an attained exact height;
-the two target-selection lemmas above then cover whether its `p`-multiple has
-height exactly one higher or lies at least two levels higher. -/
+/-- **One-step extension.** Let `G` be reduced with `f_G = f_H`, let `e : A ≅ B` be a stage,
+and let `p g ∈ A`. Then `e` extends to a stage whose domain contains `g`. The proof replaces `g`
+by a normalized representative `x` of `g + A` (`exists_kaplanskyNormalized`) and extends at the
+height of `x` (`kaplansky_extend_one_of_normalized`). -/
 lemma kaplansky_extend_one
     (hG : IsReducedPGroup p G)
     (hinv : ∀ β : Ordinal.{0},
@@ -1373,52 +1210,25 @@ lemma kaplansky_extend_one
   · exact ⟨s, le_rfl, le_rfl, hgA, fun _ ↦ rfl⟩
   obtain ⟨x, hxgA, hxProper, hpxMax'⟩ :=
     exists_kaplanskyNormalized (p := p) s.hAfinite g
-  have hxA : x ∉ s.A := by
-    intro hx
-    apply hgA
-    have : g = x - (x - g) := by abel
-    rw [this]
-    exact s.A.sub_mem hx hxgA
-  have hx0 : x ≠ 0 := by
-    intro hx
-    apply hxA
-    simp [hx]
-  have hpxA : p • x ∈ s.A := by
-    have hdecomp : p • x = p • g + p • (x - g) := by
-      rw [smul_sub]
-      abel
-    rw [hdecomp]
-    exact s.A.add_mem hpgA (s.A.nsmul_mem hxgA p)
+  have hxA : x ∉ s.A := fun hx ↦ hgA (by simpa using s.A.sub_mem hx hxgA)
+  have hx0 : x ≠ 0 := fun hx ↦ hxA (hx ▸ s.A.zero_mem)
+  have hpxA : p • x ∈ s.A := by simpa [smul_sub] using s.A.add_mem hpgA (s.A.nsmul_mem hxgA p)
   obtain ⟨α, hxα, hxSucc⟩ :=
     exists_ulmHeight_eq_of_ne_zero (p := p) hG hx0
-  have hpxMax :
-      ∀ y : G, y - x ∈ s.A → IsProper p s.A y →
-        ulmHeight p (p • y) ≤ ulmHeight p (p • x) := by
-    intro y hyxA hyProper
-    apply hpxMax' y
-    · have : y - g = (y - x) + (x - g) := by abel
-      rw [this]
-      exact s.A.add_mem hyxA hxgA
-    · exact hyProper
+  have hpxMax : ∀ y : G, y - x ∈ s.A → IsProper p s.A y →
+      ulmHeight p (p • y) ≤ ulmHeight p (p • x) := fun y hyxA ↦
+    hpxMax' y (by simpa using s.A.add_mem hyxA hxgA)
   obtain ⟨s', hAA, hBB, hxs', hext⟩ :=
     kaplansky_extend_one_of_normalized p hG s (hinv α) hxA hpxA
       hxα hxSucc hxProper hpxMax
-  refine ⟨s', hAA, hBB, ?_, hext⟩
-  have hxgA' : x - g ∈ s'.A := hAA hxgA
-  have hgrepr : g = x - (x - g) := by abel
-  rw [hgrepr]
-  exact s'.A.sub_mem hxs' hxgA'
+  exact ⟨s', hAA, hBB, by simpa using s'.A.sub_mem hxs' (hAA hxgA), hext⟩
 
-/-- Kaplansky's finite-stage extension theorem.
-
-Starting from finite subgroups related by a height-preserving isomorphism, extend the
-stage to cover a prescribed source element.  This is the iterated conclusion used by
-the back-and-forth construction, not the single `px ∈ A` step on page 30: primaryness
-first supplies a power of `p` lying in `A`, and the proof then applies the single-step
-construction repeatedly.  Only the source group must be reduced in this direction;
-the target reducedness hypothesis enters when this theorem is applied symmetrically
-for the back step.  At each single step `exists_kaplanskyNormalized` supplies
-Kaplansky's two normalizations, and Case II uses the canonical range theorem. -/
+/-- **Kaplansky's extension lemma.** Let `G` be a reduced `p`-group and `H` an abelian group
+with the same Ulm invariants. Every height-preserving isomorphism `e : A ≅ B` between finite
+subgroups `A ≤ G` and `B ≤ H` extends to one whose domain contains a prescribed `g ∈ G`. Since
+`p^n g = 0 ∈ A` for some `n`, this follows from the one-step extension applied to
+`p^{n-1} g, …, p g, g` in turn. Only `G` needs to be reduced; the back step of the back-and-forth
+construction applies the lemma to the inverse stage, with `G` and `H` exchanged. -/
 lemma kaplansky_extend
     (hG : IsReducedPGroup p G)
     (hinv : ∀ β : Ordinal.{0},
@@ -1450,13 +1260,7 @@ lemma kaplansky_extend
           kaplansky_extend_one p hG hinv t y hpyA
         obtain ⟨t₂, hAA₂, hBB₂, hg₂, hext₂⟩ :=
           ih t₁ hy₁
-        let hAA : t.A ≤ t₂.A := hAA₁.trans hAA₂
-        let hBB : t.B ≤ t₂.B := hBB₁.trans hBB₂
-        refine ⟨t₂, hAA, hBB, hg₂, ?_⟩
-        intro a
-        calc
-          (t₂.e ⟨a, hAA a.prop⟩ : H) =
-              t₁.e ⟨a, hAA₁ a.prop⟩ := hext₂ ⟨a, hAA₁ a.prop⟩
-          _ = t.e a := hext₁ a
+        exact ⟨t₂, hAA₁.trans hAA₂, hBB₁.trans hBB₂, hg₂,
+          fun a ↦ (hext₂ ⟨a, hAA₁ a.prop⟩).trans (hext₁ a)⟩
   obtain ⟨n, hn⟩ := hG.primary g
   exact extend_pow n s (by simp [hn])

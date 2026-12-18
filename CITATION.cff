@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this formalization, please cite it as below."
+title: "Ulm's theorem in Lean 4"
+authors:
+  - family-names: Roth
+    given-names: Elan
+type: software
+url: "https://github.com/elanroth/UlmsTheorem"
+license: Apache-2.0
+keywords:
+  - Lean 4
+  - Mathlib
+  - abelian p-groups
+  - Ulm's theorem

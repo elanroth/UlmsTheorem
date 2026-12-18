@@ -1,13 +1,19 @@
 name = "Ulm"
 version = "0.1.0"
-defaultTargets = ["Lib", "Test"]
+defaultTargets = ["Ulm", "UlmTest"]
+allowNonModules = true
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
 
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.35.0"
 
 [[lean_lib]]
-name = "Lib"
+name = "Ulm"
 
 [[lean_lib]]
-name = "Test"
+name = "UlmTest"
