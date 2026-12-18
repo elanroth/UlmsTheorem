@@ -76,6 +76,7 @@ noncomputable instance {G : Type*} [AddCommGroup G] (α : Ordinal) :
   unfold layerQuotient
   infer_instance
 
+omit hp in
 /-- Every element of `p^α G / p^(α+1) G` is killed by `p`. -/
 lemma layerQuotient_orderOf_dvd_p {G : Type*} [AddCommGroup G] (α : Ordinal)
     (x : layerQuotient p α (G := G)) : p • x = 0 :=

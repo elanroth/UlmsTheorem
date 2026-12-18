@@ -29,6 +29,7 @@ universe u
 
 variable (p : ℕ) [hp : Fact p.Prime]
 
+omit hp in
 /-- An isomorphism `φ : G ≃ H` carries `p^α G` onto `p^α H`. -/
 lemma ulmSubgroup_map_iso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     (φ : G ≃+ H) (α : Ordinal) :
@@ -36,6 +37,7 @@ lemma ulmSubgroup_map_iso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
   refine le_antisymm (map_ulmSubgroup_le p φ.toAddMonoidHom α) fun y hy ↦ ?_
   exact ⟨φ.symm y, map_ulmSubgroup_le p φ.symm.toAddMonoidHom α ⟨y, hy, rfl⟩, by simp⟩
 
+omit hp in
 /-- An isomorphism `φ : G ≃ H` carries `P_α(G)` onto `P_α(H)`. -/
 lemma pSocleAt_map_iso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     (φ : G ≃+ H) (α : Ordinal) :

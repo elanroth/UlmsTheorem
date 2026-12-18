@@ -105,6 +105,7 @@ noncomputable def kaplanskyStar (S : AddSubgroup G) (α : Ordinal) : AddSubgroup
       rw [smul_neg]
       exact (ulmSubgroup p (Order.succ (Order.succ α))).neg_mem hpx⟩
 
+omit hp in
 /-- `S_{α+1} ≤ S_α^*`: if `x ∈ G_{α+1}` then `p x ∈ G_{α+2}`. -/
 lemma stageAt_succ_le_kaplanskyStar (S : AddSubgroup G) (α : Ordinal) :
     stageAt p S (Order.succ α) ≤ kaplanskyStar p S α := by
@@ -129,6 +130,7 @@ noncomputable instance (S : AddSubgroup G) (α : Ordinal) :
   unfold kaplanskyDomainQuotient
   infer_instance
 
+omit hp in
 /-- `S_α^* / S_{α+1}` is killed by `p`: for `x ∈ S_α^*`, `p x ∈ S ∩ G_{α+2} ≤ S_{α+1}`. -/
 lemma kaplanskyDomainQuotient_orderOf_dvd_p
     (S : AddSubgroup G) (α : Ordinal)
@@ -206,6 +208,7 @@ theorem kaplansky_not_surjective_iff_room
   rw [ne_eq, LinearMap.range_eq_top]
   rfl
 
+omit hp in
 /-- Every `x ∈ S_α^*` has a correction `y ∈ G_{α+1}` with `p y = p x`, because
 `p x ∈ G_{α+2} = p G_{α+1}`. -/
 lemma exists_kaplanskyCorrection
@@ -221,11 +224,13 @@ noncomputable def kaplanskyCorrection
     (S : AddSubgroup G) (α : Ordinal) (x : kaplanskyStar p S α) : G :=
   Classical.choose (exists_kaplanskyCorrection p S α x)
 
+omit hp in
 lemma kaplanskyCorrection_mem
     (S : AddSubgroup G) (α : Ordinal) (x : kaplanskyStar p S α) :
     kaplanskyCorrection p S α x ∈ ulmSubgroup p (Order.succ α) :=
   (Classical.choose_spec (exists_kaplanskyCorrection p S α x)).1
 
+omit hp in
 lemma kaplanskyCorrection_smul
     (S : AddSubgroup G) (α : Ordinal) (x : kaplanskyStar p S α) :
     p • kaplanskyCorrection p S α x = p • (x : G) :=

@@ -35,7 +35,7 @@ This file defines the class of groups that Ulm's theorem classifies, the reduced
 * L. Fuchs, *Abelian Groups*, Springer, 2015, Chapter 11.
 -/
 
-variable (p : ℕ) [hp : Fact p.Prime]
+variable (p : ℕ)
 
 /-! ### Primary, reduced, and separable groups -/
 
@@ -69,8 +69,6 @@ def IsPSeparable (G : Type*) [AddCommGroup G] : Prop :=
 
 section ReducedLemmas
 
-set_option linter.unusedSectionVars false
-
 variable {G : Type*} [AddCommGroup G]
 
 /-- `G` is `p`-separable iff `⋂_n p^n G = 0`. -/
@@ -90,8 +88,6 @@ noncomputable def pHeight {G : Type*} [AddCommGroup G] (x : G) : ℕ∞ :=
   if x = 0 then ⊤ else sSup (WithTop.some '' {n : ℕ | ∃ y : G, p ^ n • y = x})
 
 section HeightLemmas
-
-set_option linter.unusedSectionVars false
 
 variable {G : Type*} [AddCommGroup G]
 

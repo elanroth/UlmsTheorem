@@ -5,7 +5,6 @@ Authors: Elan Roth
 -/
 import Mathlib.Algebra.Group.Subgroup.Lattice
 import Mathlib.Algebra.Module.NatInt
-import Mathlib.Data.Nat.Prime.Defs
 
 /-!
 # The subgroups `p^n G` and `p H`
@@ -30,7 +29,7 @@ transfinite Ulm filtration `p^α G` is built in `Ulm.PGroups.UlmSubgroups`.
 Groups are additive, so `p^n x` is written `p ^ n • x`.
 -/
 
-variable (p : ℕ) [hp : Fact p.Prime]
+variable (p : ℕ)
 
 /-! ### The subgroups `p^n G` -/
 
@@ -46,8 +45,6 @@ def pPow {G : Type*} [AddCommGroup G] (n : ℕ) : AddSubgroup G where
     exact ⟨-y, smul_neg (p ^ n) y⟩
 
 section PowLemmas
-
-set_option linter.unusedSectionVars false
 
 variable {G : Type*} [AddCommGroup G]
 
@@ -93,8 +90,6 @@ def pImage {G : Type*} [AddCommGroup G] (H : AddSubgroup G) : AddSubgroup G wher
     exact ⟨-y, H.neg_mem hy, smul_neg p y⟩
 
 section PImageLemmas
-
-set_option linter.unusedSectionVars false
 
 variable {G : Type*} [AddCommGroup G]
 

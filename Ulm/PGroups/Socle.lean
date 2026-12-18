@@ -51,10 +51,9 @@ def pSocle {G : Type*} [AddCommGroup G] : AddSubgroup G where
 
 section SocleLemmas
 
-set_option linter.unusedSectionVars false
-
 variable {G : Type*} [AddCommGroup G]
 
+omit hp in
 @[simp] lemma mem_pSocle (x : G) : x ∈ pSocle p (G := G) ↔ p • x = 0 := Iff.rfl
 
 /-- The filtered socle `P_α = G[p] ∩ p^α G`: the elements of order dividing `p` and
@@ -62,20 +61,25 @@ height at least `α`. -/
 noncomputable def pSocleAt (α : Ordinal) : AddSubgroup G :=
   pSocle p ⊓ ulmSubgroup p α
 
+omit hp in
 @[simp] lemma mem_pSocleAt (α : Ordinal) (x : G) :
     x ∈ pSocleAt p α (G := G) ↔ p • x = 0 ∧ x ∈ ulmSubgroup p α := Iff.rfl
 
+omit hp in
 lemma pSocleAt_zero : pSocleAt p (0 : Ordinal) (G := G) = pSocle p := by
   simp [pSocleAt, ulmSubgroup_zero]
 
+omit hp in
 /-- The filtered socle is decreasing: `P_β ≤ P_α` whenever `α ≤ β`. -/
 lemma pSocleAt_antitone : Antitone (fun α ↦ pSocleAt p α (G := G)) := fun _ _ h ↦
   inf_le_inf_left _ (ulmSubgroup_antitone p h)
 
+omit hp in
 lemma pSocleAt_succ_le (α : Ordinal) :
     pSocleAt p (Order.succ α) (G := G) ≤ pSocleAt p α :=
   pSocleAt_antitone p (Order.le_succ α)
 
+omit hp in
 lemma pSocleAt_le_pSocle (α : Ordinal) :
     pSocleAt p α (G := G) ≤ pSocle p :=
   inf_le_left

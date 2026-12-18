@@ -36,7 +36,7 @@ This file sets up the filtration and its basic properties.
 
 open Ordinal
 
-variable (p : ℕ) [hp : Fact p.Prime]
+variable (p : ℕ)
 
 /-- The Ulm subgroup `p^α G`, by transfinite recursion: `p^0 G = G`,
 `p^(α+1) G = {p x | x ∈ p^α G}`, and `p^λ G = ⋂_{β<λ} p^β G` for a limit ordinal `λ`. -/
@@ -48,8 +48,6 @@ noncomputable def ulmSubgroup {G : Type*} [AddCommGroup G] (α : Ordinal) :
     (fun o _ho IH ↦ ⨅ (β : Ordinal) (_ : β < o), IH β ‹_›)
 
 section UlmSubgroupLemmas
-
-set_option linter.unusedSectionVars false
 
 variable {G : Type*} [AddCommGroup G]
 
