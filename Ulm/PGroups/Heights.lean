@@ -112,7 +112,7 @@ lemma le_pHeight_iff (x : G) (n : ℕ) :
       · rintro ⟨y, rfl⟩
         exact ⟨_, ⟨m + 1, ⟨y, rfl⟩, rfl⟩, WithTop.coe_lt_coe.mpr m.lt_succ_self⟩
 
-lemma pHeight_ge_iff_mem (x : G) (n : ℕ) :
+lemma le_pHeight_iff_mem (x : G) (n : ℕ) :
     (n : ℕ∞) ≤ pHeight p x ↔ x ∈ pPow p n := by
   rw [le_pHeight_iff, pPow_mem_iff]
 
