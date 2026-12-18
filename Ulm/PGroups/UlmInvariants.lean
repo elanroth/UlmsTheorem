@@ -339,10 +339,10 @@ lemma inv_zero_of_ge (α : Ordinal) (hα : ulmLength p hred ≤ α) :
   have hpzero : pSocleAt p α (G := G) = ⊥ := by
     rw [pSocleAt, hzero]
     simp
-  haveI : Subsingleton (pSocleAt p α (G := G)) := by
+  have : Subsingleton (pSocleAt p α (G := G)) := by
     rw [hpzero]
     infer_instance
-  haveI : Subsingleton (ulmQuotient p α (G := G)) := by
+  have : Subsingleton (ulmQuotient p α (G := G)) := by
     refine ⟨?_⟩
     intro x y
     refine Quotient.inductionOn₂ x y ?_

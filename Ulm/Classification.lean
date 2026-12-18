@@ -281,6 +281,7 @@ private lemma bf_limit_map_surjective
   rw [bf_limit_map_eq_at p hforth hback enumG hG_surj enumH a.val n a.prop]
   exact congrArg Subtype.val ha
 
+omit hp in
 /-- Back-and-forth assembly: abstract `hforth`/`hback` hypotheses for `BFIsoStep`
 imply the two groups are isomorphic.  Proved in full; no open obligation within. -/
 lemma iso_of_ulmInvariant_eq_of_backAndForth

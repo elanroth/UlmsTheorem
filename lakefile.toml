@@ -1,6 +1,7 @@
 name = "Ulm"
 version = "0.1.0"
 defaultTargets = ["Ulm", "UlmTest"]
+allowNonModules = true
 
 [leanOptions]
 autoImplicit = false

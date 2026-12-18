@@ -96,7 +96,7 @@ theorem ulm_44_zero : ulmInvariant 2 (0 : Ordinal) (G := ZMod 4 × ZMod 4) = 0 :
     ext y
     simp only [Submodule.mem_top, iff_true]
     exact hsub y.2
-  haveI hss : Subsingleton (ulmQuotient 2 (0 : Ordinal) (G := ZMod 4 × ZMod 4)) := by
+  have hss : Subsingleton (ulmQuotient 2 (0 : Ordinal) (G := ZMod 4 × ZMod 4)) := by
     rw [ulmQuotient, htop]
     infer_instance
   rw [ulmInvariant]
@@ -121,7 +121,7 @@ theorem ulm_28_ne_zero : ulmInvariant 2 (0 : Ordinal) (G := ZMod 2 × ZMod 8) �
       AddSubmonoid.mem_mk] at hin
     revert hin
     decide
-  haveI : Nontrivial (ulmQuotient 2 (0 : Ordinal) (G := ZMod 2 × ZMod 8)) := by
+  have : Nontrivial (ulmQuotient 2 (0 : Ordinal) (G := ZMod 2 × ZMod 8)) := by
     refine ⟨Submodule.Quotient.mk x, 0, ?_⟩
     simpa [Submodule.Quotient.mk_eq_zero] using hnot
   rw [ulmInvariant]

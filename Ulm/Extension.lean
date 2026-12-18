@@ -407,10 +407,10 @@ theorem kaplanskyMap_not_surjective_iff_proper
         Nontrivial (relativeUlmQuotient p S α) := by
     constructor
     · intro h
-      letI := h
+      let := h
       exact (occupiedQuotientEquivRelative p S α).symm.toEquiv.nontrivial
     · intro h
-      letI := h
+      let := h
       exact (occupiedQuotientEquivRelative p S α).toEquiv.nontrivial
   exact hroom.trans (relativeUlmQuotient_nontrivial_iff_proper p S α)
 
@@ -619,8 +619,8 @@ theorem kaplanskyDomain_module_finite
     hSfinite.subset (by
       intro x hx
       exact hx.1)
-  letI : Finite (kaplanskyStar p S α) := hstar.to_subtype
-  letI : Finite (kaplanskyDomainQuotient p S α) :=
+  let : Finite (kaplanskyStar p S α) := hstar.to_subtype
+  let : Finite (kaplanskyDomainQuotient p S α) :=
     Finite.of_surjective
       (QuotientAddGroup.mk' (stageAtSuccInStar p S α))
       (QuotientAddGroup.mk'_surjective _)
@@ -648,16 +648,16 @@ theorem kaplansky_not_surjective_transfer
     kaplanskyLinearMap p s.A α (kaplanskyMap p s.A α)
   let UH : DB →ₗ[ZMod p] PH :=
     kaplanskyLinearMap p s.B α (kaplanskyMap p s.B α)
-  letI : Module.Finite (ZMod p) DA :=
+  let : Module.Finite (ZMod p) DA :=
     kaplanskyDomain_module_finite p s.A s.hAfinite α
-  letI : Module.Finite (ZMod p) DB :=
+  let : Module.Finite (ZMod p) DB :=
     kaplanskyDomain_module_finite p s.B s.hBfinite α
   have hUHinj : Function.Injective UH :=
     kaplanskyMap_injective p s.B α
   have hUHsurj : Function.Surjective UH := hHsurj
   let EH : DB ≃ₗ[ZMod p] PH :=
     LinearEquiv.ofBijective UH ⟨hUHinj, hUHsurj⟩
-  letI : Module.Finite (ZMod p) PH :=
+  let : Module.Finite (ZMod p) PH :=
     Module.Finite.of_surjective UH hUHsurj
   have hrankDA_PH :
       Module.rank (ZMod p) DA = Module.rank (ZMod p) PH := by
@@ -673,7 +673,7 @@ theorem kaplansky_not_surjective_transfer
         (Module.finrank (ZMod p) DA : Cardinal) := by
     exact hrankDA_PG.symm.trans
       (Module.finrank_eq_rank (R := ZMod p) (M := DA)).symm
-  letI : Module.Finite (ZMod p) PG :=
+  let : Module.Finite (ZMod p) PG :=
     Module.finite_of_rank_eq_nat hrankPG_nat
   have hfinPG :
       Module.finrank (ZMod p) PG = Module.finrank (ZMod p) DA :=
@@ -745,7 +745,7 @@ lemma adjoinElem_finite
   have hAfg : A.FG :=
     (AddSubgroup.fg_iff A).2 ⟨(A : Set G), by simp, hAfinite⟩
   have hadjfg : (adjoinElem A g).FG := adjoinElem_fg hAfg g
-  letI : AddGroup.FG (adjoinElem A g) :=
+  let : AddGroup.FG (adjoinElem A g) :=
     (AddGroup.fg_iff_addSubgroup_fg (adjoinElem A g)).2 hadjfg
   have htors : IsAddTorsion (adjoinElem A g) := by
     intro z
@@ -754,7 +754,7 @@ lemma adjoinElem_finite
     refine ⟨p ^ n, pow_pos hp.out.pos n, ?_⟩
     apply Subtype.ext
     exact hn
-  letI : Finite (adjoinElem A g) :=
+  let : Finite (adjoinElem A g) :=
     AddCommGroup.finite_of_fg_isAddTorsion (adjoinElem A g) htors
   have hrange :
       Set.range (fun z : adjoinElem A g ↦ (z : G)) =
@@ -1120,7 +1120,7 @@ lemma kaplansky_extend_one_of_target
   have hrange_inj : Function.Injective raw.rangeRestrict := fun a b hab ↦
     hf_inj (Subtype.ext (by simpa [raw] using congrArg Subtype.val hab))
   have hA'finite : Set.Finite (A' : Set G) := adjoinElem_finite (p := p) hG.primary s.hAfinite x
-  letI : Finite A' := hA'finite.to_subtype
+  let : Finite A' := hA'finite.to_subtype
   let s' : UlmStage p (G := G) (H := H) :=
     { A := A'
       B := B'
