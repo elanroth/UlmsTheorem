@@ -43,7 +43,7 @@ partial isomorphisms, whose forth step is Kaplansky's extension lemma.
 * `Ulm.PGroups.UlmInvariants`: the Ulm invariants `ulmInvariant`, the Ulm length
   `ulmLength`, and the invariants relative to a subgroup (Hill, marked-graded, overhang).
 * `Ulm.Invariance`: isomorphic groups have the same Ulm invariants
-  (`ulmInvariant_iso_invariant`).
+  (`AddEquiv.ulmInvariant_eq`).
 * `Ulm.Pure`: the ordinal height `ulmHeight`, proper elements (`IsProper`),
   height-preserving maps, the `p`-order, pure and isotype subgroups.
 * `Ulm.Extension`: Kaplansky's extension lemma (`kaplansky_extend`): a finite

@@ -35,7 +35,7 @@ and the overhang, which measures the difference between the two.
 
 ## Main statements
 
-* `ulmLength.inv_zero_of_ge`: the Ulm invariants vanish from the Ulm length on.
+* `ulmInvariant_eq_zero_of_ulmLength_le`: the Ulm invariants vanish from the Ulm length on.
 * `hillInvariant_bot`, `markedGradedInvariant_bot`: relative to `S = 0`, both relative
   invariants are the Ulm invariant.
 * `relativeUlmInvariant_add_occupiedInvariant`: the Hill invariant plus the dimension of
@@ -78,7 +78,7 @@ noncomputable instance {G : Type*} [AddCommGroup G] (α : Ordinal) :
 
 omit hp in
 /-- Every element of `p^α G / p^(α+1) G` is killed by `p`. -/
-lemma layerQuotient_orderOf_dvd_p {G : Type*} [AddCommGroup G] (α : Ordinal)
+lemma layerQuotient_nsmul_eq_zero {G : Type*} [AddCommGroup G] (α : Ordinal)
     (x : layerQuotient p α (G := G)) : p • x = 0 :=
   Quotient.inductionOn x fun a ↦ (QuotientAddGroup.eq_zero_iff (p • a)).2 <|
     (mem_ulmSubgroup_succ_iff p α _).2 ⟨a, a.2, rfl⟩
@@ -89,7 +89,7 @@ noncomputable instance layerQuotient_module {G : Type*} [AddCommGroup G]
   classical
   refine AddCommGroup.zmodModule (n := p) (G := layerQuotient p α (G := G)) ?_
   intro x
-  simpa using layerQuotient_orderOf_dvd_p p α x
+  simpa using layerQuotient_nsmul_eq_zero p α x
 
 /-- The dimension `dim_{ℤ/p} (p^α G / p^(α+1) G)`. -/
 noncomputable def layerInvariant {G : Type*} [AddCommGroup G]
@@ -109,7 +109,7 @@ abbrev ulmQuotient {G : Type*} [AddCommGroup G] (α : Ordinal) :
   (pSocleAt p α (G := G)) ⧸ ulmDenSubmodule p α
 
 /-- Every element of the Ulm quotient `P_α / P_{α+1}` is killed by `p`. -/
-lemma ulmQuotient_orderOf_dvd_p {G : Type*} [AddCommGroup G] (α : Ordinal)
+lemma ulmQuotient_nsmul_eq_zero {G : Type*} [AddCommGroup G] (α : Ordinal)
     (x : ulmQuotient p α (G := G)) : p • x = 0 := by
   refine Quotient.inductionOn x ?_
   intro a
@@ -326,7 +326,7 @@ lemma at_ulmLength : ulmSubgroup p (ulmLength p hred) (G := G) = ⊥ :=
   csInf_mem hred.reduced
 
 /-- The Ulm invariants vanish from the Ulm length on: `f_α(G) = 0` for `α ≥ λ`. -/
-lemma inv_zero_of_ge (α : Ordinal) (hα : ulmLength p hred ≤ α) :
+lemma _root_.ulmInvariant_eq_zero_of_ulmLength_le (α : Ordinal) (hα : ulmLength p hred ≤ α) :
     ulmInvariant p α (G := G) = 0 := by
   have hzero : ulmSubgroup p α (G := G) = ⊥ :=
     le_bot_iff.mp ((ulmSubgroup_antitone p hα).trans (at_ulmLength p hred).le)

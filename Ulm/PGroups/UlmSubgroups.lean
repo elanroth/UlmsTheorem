@@ -109,7 +109,7 @@ lemma ulmSubgroup_antitone : Antitone (fun α ↦ ulmSubgroup p α (G := G)) := 
 lemma ulmSubgroup_nat (n : ℕ) : ulmSubgroup p (n : Ordinal) (G := G) = pPow p n := by
   induction n with
   | zero =>
-      rw [Nat.cast_zero, ulmSubgroup_zero, pPow_zero_eq]
+      rw [Nat.cast_zero, ulmSubgroup_zero, pPow_zero]
   | succ n ih =>
       rw [show ((n + 1 : ℕ) : Ordinal) = Order.succ (n : Ordinal) by simp,
         ulmSubgroup_succ, ih, pImage_pPow]

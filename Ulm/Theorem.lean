@@ -40,7 +40,7 @@ theorem ulm_invariants_of_iso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     ∀ α : Ordinal.{0},
       ulmInvariant p α (G := G) = ulmInvariant p α (G := H) := by
   rcases hiso with ⟨φ⟩
-  exact ulmInvariant_iso_invariant (p := p) φ
+  exact AddEquiv.ulmInvariant_eq (p := p) φ
 
 /-- **Ulm's theorem, hard direction.** Countable reduced abelian `p`-groups with the same
 Ulm invariants at every ordinal are isomorphic. -/

@@ -26,7 +26,7 @@ This file defines the class of groups that Ulm's theorem classifies, the reduced
 ## Main statements
 
 * `isPSeparable_iff_iInf`: `G` is separable iff `⋂_n p^n G = 0`.
-* `pHeight_ge_iff`: `n ≤ h(x)` iff `x ∈ p^n G`.
+* `le_pHeight_iff`: `n ≤ h(x)` iff `x ∈ p^n G`.
 * `pHeight_add_ge_min`: `min (h(x), h(y)) ≤ h(x + y)`.
 * `pHeight_add_eq_min_of_ne`: equality holds when `h(x) ≠ h(y)`.
 
@@ -95,7 +95,7 @@ variable {G : Type*} [AddCommGroup G]
   simp only [pHeight, ite_true]
 
 /-- `x` has height at least `n` iff `x` is a `p^n`-multiple. -/
-lemma pHeight_ge_iff (x : G) (n : ℕ) :
+lemma le_pHeight_iff (x : G) (n : ℕ) :
     (n : ℕ∞) ≤ pHeight p x ↔ ∃ y : G, p ^ n • y = x := by
   by_cases hx : x = 0
   · subst hx
@@ -114,12 +114,12 @@ lemma pHeight_ge_iff (x : G) (n : ℕ) :
 
 lemma pHeight_ge_iff_mem (x : G) (n : ℕ) :
     (n : ℕ∞) ≤ pHeight p x ↔ x ∈ pPow p n := by
-  rw [pHeight_ge_iff, pPow_mem_iff]
+  rw [le_pHeight_iff, pPow_mem_iff]
 
 lemma pHeight_add_ge (x y : G) (n : ℕ)
     (hx : (n : ℕ∞) ≤ pHeight p x) (hy : (n : ℕ∞) ≤ pHeight p y) :
     (n : ℕ∞) ≤ pHeight p (x + y) := by
-  rw [pHeight_ge_iff] at *
+  rw [le_pHeight_iff] at *
   obtain ⟨a, ha⟩ := hx
   obtain ⟨b, hb⟩ := hy
   exact ⟨a + b, by rw [smul_add, ha, hb]⟩
@@ -133,8 +133,8 @@ lemma pHeight_add_ge_min (x y : G) :
 /- Negation does not lower height (so in fact `h(-y) = h(y)`). -/
 private lemma pHeight_le_pHeight_neg (y : G) : pHeight p y ≤ pHeight p (-y) :=
   ENat.forall_natCast_le_iff_le.mp fun n hn ↦ by
-    obtain ⟨z, rfl⟩ := (pHeight_ge_iff p y n).1 hn
-    exact (pHeight_ge_iff p _ n).2 ⟨-z, smul_neg _ _⟩
+    obtain ⟨z, rfl⟩ := (le_pHeight_iff p y n).1 hn
+    exact (le_pHeight_iff p _ n).2 ⟨-z, smul_neg _ _⟩
 
 /-- If `x` and `y` have different heights, then `h(x + y) = min (h(x), h(y))`. -/
 lemma pHeight_add_eq_min_of_ne (x y : G) (h : pHeight p x ≠ pHeight p y) :

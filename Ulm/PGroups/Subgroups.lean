@@ -51,7 +51,7 @@ variable {G : Type*} [AddCommGroup G]
 @[simp] lemma pPow_mem_iff (x : G) (n : ℕ) :
     x ∈ pPow p n ↔ ∃ y : G, p ^ n • y = x := Iff.rfl
 
-lemma pPow_zero_eq : pPow p 0 (G := G) = ⊤ := by
+lemma pPow_zero : pPow p 0 (G := G) = ⊤ := by
   ext x
   simp
 

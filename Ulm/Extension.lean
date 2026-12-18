@@ -133,7 +133,7 @@ noncomputable instance (S : AddSubgroup G) (α : Ordinal) :
 
 omit hp in
 /-- `S_α^* / S_{α+1}` is killed by `p`: for `x ∈ S_α^*`, `p x ∈ S ∩ G_{α+2} ≤ S_{α+1}`. -/
-lemma kaplanskyDomainQuotient_orderOf_dvd_p
+lemma kaplanskyDomainQuotient_nsmul_eq_zero
     (S : AddSubgroup G) (α : Ordinal)
     (x : kaplanskyDomainQuotient p S α) :
     p • x = 0 := by
@@ -155,7 +155,7 @@ noncomputable instance kaplanskyDomainQuotient_module
   classical
   refine AddCommGroup.zmodModule (n := p) (G := kaplanskyDomainQuotient p S α) ?_
   intro x
-  exact kaplanskyDomainQuotient_orderOf_dvd_p p S α x
+  exact kaplanskyDomainQuotient_nsmul_eq_zero p S α x
 
 /-- An additive map `U : S_α^* / S_{α+1} → P_α / P_{α+1}`, viewed as a `ℤ/p`-linear map (both
 groups are killed by `p`). -/

@@ -270,11 +270,11 @@ def IsIsotype (A : AddSubgroup G) : Prop :=
     (x : G) ∈ ulmSubgroup p α (G := G) ↔ x ∈ ulmSubgroup p α (G := A)
 
 /-- The zero subgroup is pure. -/
-lemma IsPure_bot : IsPure p (⊥ : AddSubgroup G) :=
+lemma isPure_bot : IsPure p (⊥ : AddSubgroup G) :=
   fun _ _ _ ↦ ⟨0, Subsingleton.elim _ _⟩
 
 /-- `G` is pure in itself. -/
-lemma IsPure_top : IsPure p (⊤ : AddSubgroup G) := fun _ _ hx ↦ by
+lemma isPure_top : IsPure p (⊤ : AddSubgroup G) := fun _ _ hx ↦ by
   obtain ⟨y, hy⟩ := hx
   exact ⟨⟨y, by simp⟩, Subtype.ext hy⟩
 

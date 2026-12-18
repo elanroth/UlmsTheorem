@@ -20,7 +20,7 @@ isomorphism `P_α(G) / P_{α+1}(G) ≃ P_α(H) / P_{α+1}(H)`, and the Ulm invar
 
 * `ulmSubgroup_map_iso`: `φ (p^α G) = p^α H`.
 * `pSocleAt_map_iso`: `φ (P_α(G)) = P_α(H)`.
-* `ulmInvariant_iso_invariant`: `f_α(G) = f_α(H)` for every `α`.
+* `AddEquiv.ulmInvariant_eq`: `f_α(G) = f_α(H)` for every `α`.
 -/
 
 open Cardinal Ordinal
@@ -118,7 +118,7 @@ noncomputable def ulmQuotient_mapIso {G H : Type u} [AddCommGroup G] [AddCommGro
       simp [e])
 
 /-- Isomorphic groups have the same Ulm invariants: `f_α(G) = f_α(H)` for every `α`. -/
-theorem ulmInvariant_iso_invariant {G H : Type u} [AddCommGroup G] [AddCommGroup H]
+theorem AddEquiv.ulmInvariant_eq {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     (φ : G ≃+ H) (α : Ordinal) :
     ulmInvariant p α (G := G) = ulmInvariant p α (G := H) := by
   let e := ulmQuotient_mapIso p φ α
