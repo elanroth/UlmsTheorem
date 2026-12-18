@@ -216,40 +216,13 @@ lemma smul_p_pOrder_le_of_le_succ {x : G} {n : ℕ} (h : pOrder p x ≤ n + 1) :
     simpa [pow_succ, mul_smul] using
       (smul_eq_zero_iff_le_pOrder (p := p) (x := x) (n + 1)).2 h
 
-/-- Multiplying by `p` lowers the `p`-order by one. -/
-lemma pOrder_smul_p (x : G) (hx : 0 < pOrder p x) :
-    pOrder p (p • x) = pOrder p x - 1 := by
-  cases hox : pOrder p x using ENat.recTopCoe with
-  | top =>
-      simpa [hox] using show pOrder p (p • x) = ⊤ from by
-        by_contra hy
-        rcases WithTop.ne_top_iff_exists.mp hy with ⟨n, hn⟩
-        have hxle : pOrder p x ≤ n + 1 :=
-          pOrder_le_succ_of_smul_p_le p (by rw [← hn]; exact le_rfl)
-        rw [hox] at hxle
-        exact (WithTop.not_top_le_coe (n + 1) hxle).elim
-  | coe n =>
-      cases n with
-      | zero =>
-          simp [hox] at hx
-      | succ n =>
-          have hupper : pOrder p (p • x) ≤ n :=
-            smul_p_pOrder_le_of_le_succ p (by simp [hox])
-          cases n with
-          | zero =>
-              exact le_antisymm hupper bot_le
-          | succ m =>
-              apply le_antisymm hupper
-              by_contra hlow
-              have hlt : pOrder p (p • x) < m + 1 := lt_of_not_ge hlow
-              have hle : pOrder p (p • x) ≤ m := by
-                simpa [Nat.succ_eq_add_one] using
-                  (ENat.lt_natCast_add_one_iff (m := pOrder p (p • x)) (n := m)).1 hlt
-              have hxle : pOrder p x ≤ m + 1 := pOrder_le_succ_of_smul_p_le p hle
-              rw [hox] at hxle
-              exact (not_le_of_gt <| by
-                simpa using
-                  (ENat.lt_natCast_add_one_iff (m := (m : ℕ∞)) (n := m)).2 le_rfl) hxle |>.elim
+/-- Multiplying by `p` lowers the `p`-order by one (truncated at `0`, since `p • 0 = 0`). -/
+lemma pOrder_smul_p (x : G) : pOrder p (p • x) = pOrder p x - 1 := by
+  refine eq_of_forall_ge_iff fun c ↦ ?_
+  rw [tsub_le_iff_right]
+  cases c using ENat.recTopCoe with
+  | top => simp
+  | coe n => exact ⟨pOrder_le_succ_of_smul_p_le p, smul_p_pOrder_le_of_le_succ p⟩
 
 /-- A nonzero element has positive `p`-order. -/
 lemma pOrder_pos_of_ne_zero (x : G) (hx : x ≠ 0) :
