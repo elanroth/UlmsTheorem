@@ -94,7 +94,7 @@ The proofs were written with the help of AI coding assistants and then cleaned u
 release. Lean's kernel checks every proof; the statements and definitions above are the
 part to read.
 
-## Citing and licence
+## Citing and license
 
-See [`CITATION.cff`](CITATION.cff). Released under the Apache 2.0 licence; see
+See [`CITATION.cff`](CITATION.cff). Released under the Apache 2.0 license; see
 [`LICENSE`](LICENSE).
