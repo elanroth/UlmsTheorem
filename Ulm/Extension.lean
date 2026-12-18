@@ -344,7 +344,7 @@ theorem relativeUlmQuotient_nontrivial_iff_proper
   · intro hroom
     rw [Submodule.Quotient.nontrivial_iff] at hroom
     obtain ⟨v, _, hv⟩ :=
-      SetLike.exists_of_lt (lt_top_iff_ne_top.mpr hroom)
+      IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr hroom)
     have hv' : (v : G) ∉
         pSocleAt p α ⊓ (S ⊔ ulmSubgroup p (Order.succ α)) := by
       exact hv
@@ -745,7 +745,7 @@ lemma adjoinElem_finite
   have hadjfg : (adjoinElem A g).FG := adjoinElem_fg hAfg g
   letI : AddGroup.FG (adjoinElem A g) :=
     (AddGroup.fg_iff_addSubgroup_fg (adjoinElem A g)).2 hadjfg
-  have htors : AddMonoid.IsTorsion (adjoinElem A g) := by
+  have htors : IsAddTorsion (adjoinElem A g) := by
     intro z
     obtain ⟨n, hn⟩ := hG (z : G)
     rw [isOfFinAddOrder_iff_nsmul_eq_zero]
@@ -753,7 +753,7 @@ lemma adjoinElem_finite
     apply Subtype.ext
     exact hn
   letI : Finite (adjoinElem A g) :=
-    AddCommGroup.finite_of_fg_torsion (adjoinElem A g) htors
+    AddCommGroup.finite_of_fg_isAddTorsion (adjoinElem A g) htors
   have hrange :
       Set.range (fun z : adjoinElem A g ↦ (z : G)) =
         (adjoinElem A g : Set G) := by
@@ -884,7 +884,7 @@ lemma phi_zsmul_eq_zsmul_h
           have hmap :
               φ ⟨m • (p • g), by
                 exact A.zsmul_mem hpg_in m⟩ = m • φ ⟨p • g, hpg_in⟩ := by
-            exact φ.map_zsmul ⟨p • g, hpg_in⟩ m
+            exact φ.map_zsmul m ⟨p • g, hpg_in⟩
           exact congrArg Subtype.val hmap
     _ = m • (p • h) := by
           rw [← hh_eq]
@@ -1126,7 +1126,7 @@ lemma kaplansky_extend_one_of_target
       hBfinite := Set.finite_range raw
       e := AddEquiv.ofBijective raw.rangeRestrict
         ⟨hrange_inj, AddMonoidHom.rangeRestrict_surjective raw⟩
-      hφ := fun a β ↦ by simpa [raw] using hfheight a β }
+      hφ := fun a β ↦ hfheight a β }
   have hAA : s.A ≤ s'.A := le_adjoinElem s.A x
   -- Every old target element is the image of its own preimage, which the
   -- extension still sends where `s.e` did.

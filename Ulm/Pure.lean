@@ -65,7 +65,7 @@ theorem mem_ulmSubgroup_of_le_ulmHeight [Fact p.Prime] (x : G) (γ : Ordinal.{0}
     x ∈ ulmSubgroup p γ (G := G) := by
   induction γ using Ordinal.limitRecOn with
   | zero => simp
-  | succ δ _ih =>
+  | add_one δ _ih =>
       by_contra hx
       have hle : ulmHeight p x ≤ (δ : WithTop Ordinal.{0}) :=
         ulmHeight_le_of_not_mem_succ p x δ hx
@@ -170,7 +170,7 @@ lemma smul_eq_zero_iff_le_pOrder (x : G) (n : ℕ) :
       rw [pOrder]
       refine (lt_iInf_iff).2 ?_
       refine ⟨(n + 1 : ℕ∞), by
-        simpa using (ENat.lt_coe_add_one_iff (m := (n : ℕ∞)) (n := n)).2 le_rfl, ?_⟩
+        simpa using (ENat.lt_natCast_add_one_iff (m := (n : ℕ∞)) (n := n)).2 le_rfl, ?_⟩
       intro m
       refine le_iInf ?_
       intro hm
@@ -226,12 +226,12 @@ lemma pOrder_smul_p (x : G) (hx : 0 < pOrder p x) :
               have hlt : pOrder p (p • x) < m + 1 := lt_of_not_ge hlow
               have hle : pOrder p (p • x) ≤ m := by
                 simpa [Nat.succ_eq_add_one] using
-                  (ENat.lt_coe_add_one_iff (m := pOrder p (p • x)) (n := m)).1 hlt
+                  (ENat.lt_natCast_add_one_iff (m := pOrder p (p • x)) (n := m)).1 hlt
               have hxle : pOrder p x ≤ m + 1 := pOrder_le_succ_of_smul_p_le p hle
               rw [hox] at hxle
               exact (not_le_of_gt <| by
                 simpa using
-                  (ENat.lt_coe_add_one_iff (m := (m : ℕ∞)) (n := m)).2 le_rfl) hxle |>.elim
+                  (ENat.lt_natCast_add_one_iff (m := (m : ℕ∞)) (n := m)).2 le_rfl) hxle |>.elim
 
 lemma pOrder_pos_of_ne_zero (x : G) (hx : x ≠ 0) :
     0 < pOrder p x := by

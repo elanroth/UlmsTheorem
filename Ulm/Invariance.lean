@@ -20,16 +20,16 @@ lemma ulmSubgroup_map_iso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     (ulmSubgroup p α (G := G)).map φ.toAddMonoidHom = ulmSubgroup p α (G := H) := by
   induction α using Ordinal.limitRecOn with
   | zero => simp [ulmSubgroup]
-  | succ α ih =>
+  | add_one α ih =>
     ext y
     constructor
     · rintro ⟨x, hx, rfl⟩
-      rw [ulmSubgroup_succ] at hx ⊢
+      rw [← Order.succ_eq_add_one, ulmSubgroup_succ] at hx ⊢
       rcases hx with ⟨z, hz, rfl⟩
       refine ⟨φ z, ?_, by simp⟩
       rw [← ih]
       exact ⟨z, hz, rfl⟩
-    · rw [ulmSubgroup_succ]
+    · rw [← Order.succ_eq_add_one, ulmSubgroup_succ]
       rintro ⟨z, hz, hzy⟩
       refine ⟨p • φ.symm z, ?_, ?_⟩
       · rw [ulmSubgroup_succ]
@@ -61,7 +61,8 @@ lemma ulmSubgroup_map_iso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
       have : x = φ.symm y := by
         apply φ.injective
         simpa using hxy
-      simpa [this] using hx
+      rw [this] at hx
+      exact hx
 
 /-- An isomorphism preserves the filtered p-socle layers `P_α`. -/
 lemma pSocleAt_map_iso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
@@ -120,13 +121,13 @@ noncomputable def ulmQuotient_mapIso {G H : Type u} [AddCommGroup G] [AddCommGro
     intro x hx
     change (φ (x : G) : H) ∈ pSocleAt p (Order.succ α) (G := H)
     rw [← pSocleAt_map_iso (p := p) φ (Order.succ α)]
-    exact ⟨x, by simpa [Dg] using hx, rfl⟩
+    exact ⟨x, hx, rfl⟩
   have hg : Dh ≤ AddSubgroup.comap e.symm.toAddMonoidHom Dg := by
     intro y hy
     change (φ.symm (y : H) : G) ∈ pSocleAt p (Order.succ α) (G := G)
     have hy' : (y : H) ∈ (pSocleAt p (Order.succ α) (G := G)).map φ.toAddMonoidHom := by
       rw [pSocleAt_map_iso (p := p) φ (Order.succ α)]
-      simpa [Dh] using hy
+      exact hy
     rcases hy' with ⟨x, hx, hxy⟩
     have : x = φ.symm y := by
       apply φ.injective
@@ -143,11 +144,11 @@ noncomputable def ulmQuotient_mapIso {G H : Type u} [AddCommGroup G] [AddCommGro
       intro x
       change g (f (QuotientAddGroup.mk' Dg x)) = QuotientAddGroup.mk' Dg x
       dsimp [f, g]
-      change (QuotientAddGroup.map Dh Dg (↑e.symm) hg)
-          ((QuotientAddGroup.map Dg Dh (↑e) hf) (QuotientAddGroup.mk' Dg x)) =
+      change (QuotientAddGroup.map Dh Dg e.symm.toAddMonoidHom hg)
+          ((QuotientAddGroup.map Dg Dh e.toAddMonoidHom hf) (QuotientAddGroup.mk' Dg x)) =
         QuotientAddGroup.mk' Dg x
       rw [QuotientAddGroup.map_mk']
-      change (QuotientAddGroup.map Dh Dg (↑e.symm) hg) (QuotientAddGroup.mk' Dh (e x)) =
+      change (QuotientAddGroup.map Dh Dg e.symm.toAddMonoidHom hg) (QuotientAddGroup.mk' Dh (e x)) =
         QuotientAddGroup.mk' Dg x
       rw [QuotientAddGroup.map_mk']
       change QuotientAddGroup.mk' Dg (e.symm (e x)) = QuotientAddGroup.mk' Dg x
@@ -158,11 +159,11 @@ noncomputable def ulmQuotient_mapIso {G H : Type u} [AddCommGroup G] [AddCommGro
       intro y
       change f (g (QuotientAddGroup.mk' Dh y)) = QuotientAddGroup.mk' Dh y
       dsimp [f, g]
-      change (QuotientAddGroup.map Dg Dh (↑e) hf)
-          ((QuotientAddGroup.map Dh Dg (↑e.symm) hg) (QuotientAddGroup.mk' Dh y)) =
+      change (QuotientAddGroup.map Dg Dh e.toAddMonoidHom hf)
+          ((QuotientAddGroup.map Dh Dg e.symm.toAddMonoidHom hg) (QuotientAddGroup.mk' Dh y)) =
         QuotientAddGroup.mk' Dh y
       rw [QuotientAddGroup.map_mk']
-      change (QuotientAddGroup.map Dg Dh (↑e) hf) (QuotientAddGroup.mk' Dg (e.symm y)) =
+      change (QuotientAddGroup.map Dg Dh e.toAddMonoidHom hf) (QuotientAddGroup.mk' Dg (e.symm y)) =
         QuotientAddGroup.mk' Dh y
       rw [QuotientAddGroup.map_mk']
       change QuotientAddGroup.mk' Dh (e (e.symm y)) = QuotientAddGroup.mk' Dh y
@@ -176,5 +177,5 @@ theorem ulmInvariant_iso_invariant {G H : Type u} [AddCommGroup G] [AddCommGroup
   have hlin : ∀ (c : ZMod p) (x : ulmQuotient p α (G := G)), e (c • x) = c • e x := by
     intro c x
     obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective c
-    simpa only [Nat.cast_smul_eq_nsmul] using e.toAddMonoidHom.map_nsmul x n
+    simpa only [Nat.cast_smul_eq_nsmul] using map_nsmul e n x
   exact rank_eq_of_equiv_equiv (fun c : ZMod p ↦ c) e (by simp) hlin

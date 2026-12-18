@@ -183,8 +183,11 @@ private lemma bf_limit_map_eq_at
       ((bf_chain p hforth hback enumG enumH n).e ⟨g, hg⟩ : H) := by
   by_cases h : n ≤ (hG_surj g).choose + 1
   · have := bf_chain_compat p hforth hback enumG enumH h ⟨g, hg⟩; aesop
-  · convert bf_chain_compat p hforth hback enumG enumH
-        (show (hG_surj g).choose + 1 ≤ n from by linarith) _ |>.symm using 1
+  · have hmem : g ∈ (bf_chain p hforth hback enumG enumH ((hG_surj g).choose + 1)).A := by
+      have := (bf_chain_step_props p hforth hback enumG enumH (hG_surj g).choose).choose_spec.2.1
+      rwa [(hG_surj g).choose_spec] at this
+    exact (bf_chain_compat p hforth hback enumG enumH
+        (show (hG_surj g).choose + 1 ≤ n from by linarith) ⟨g, hmem⟩).symm
 
 omit hp in
 /-- The limit map is additive. -/

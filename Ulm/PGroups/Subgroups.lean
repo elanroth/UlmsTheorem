@@ -46,7 +46,7 @@ lemma pPow_antitone : Antitone (fun n ↦ pPow p n (G := G)) :=
 lemma pPow_succ_eq (n : ℕ) :
     (pPow p (G := G) (n + 1) : Set G) = {x | ∃ y ∈ pPow p (G := G) n, p • y = x} := by
   ext x
-  simp only [pPow_mem_iff, Set.mem_setOf_eq]
+  simp only [pPow_mem_iff, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨y, hy⟩
     exact ⟨p ^ n • y, ⟨y, rfl⟩, by rw [← hy, smul_smul, mul_comm, ← pow_succ]⟩

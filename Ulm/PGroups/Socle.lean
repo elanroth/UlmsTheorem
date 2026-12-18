@@ -16,11 +16,11 @@ def pSocle {G : Type*} [AddCommGroup G] : AddSubgroup G where
   zero_mem' := by simp
   add_mem'  := by
     rintro a b ha hb
-    simp only [Set.mem_setOf_eq] at *
+    simp only [Set.mem_ofPred_eq] at *
     rw [smul_add, ha, hb, add_zero]
   neg_mem'  := by
     rintro a ha
-    simp only [Set.mem_setOf_eq] at *
+    simp only [Set.mem_ofPred_eq] at *
     rw [smul_neg, ha, neg_zero]
 
 section SocleLemmas
@@ -57,8 +57,9 @@ noncomputable instance pSocle_ZMod_module :
   classical
   refine AddCommGroup.zmodModule (n := p) (G := pSocle p (G := G)) ?_
   intro x
+  have hx : p • (x : G) = 0 := (mem_pSocle p (x : G)).1 x.property
   ext
-  simp
+  simp [hx]
 
 noncomputable instance pSocleAt_ZMod_module (α : Ordinal) :
     Module (ZMod p) (pSocleAt p α (G := G)) := by

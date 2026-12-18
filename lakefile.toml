@@ -5,7 +5,7 @@ defaultTargets = ["Ulm", "UlmTest"]
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "389a421660f36801fe8278d8ab4275009b955a25"
+rev = "v4.35.0"
 
 [[lean_lib]]
 name = "Ulm"

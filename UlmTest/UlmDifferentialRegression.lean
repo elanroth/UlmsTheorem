@@ -54,7 +54,7 @@ private lemma reduced_44 : IsReducedPGroup 2 (ZMod 4 × ZMod 4) where
     refine ⟨((2 : ℕ) : Ordinal), ?_⟩
     rw [ulmSubgroup_nat]
     ext x
-    simp only [pPow, AddSubgroup.mem_mk, Set.mem_setOf_eq, AddSubgroup.mem_bot,
+    simp only [pPow, AddSubgroup.mem_mk, Set.mem_ofPred_eq, AddSubgroup.mem_bot,
       AddSubsemigroup.mem_mk, AddSubmonoid.mem_mk]
     constructor
     · rintro ⟨y, rfl⟩; revert y; decide
@@ -66,7 +66,7 @@ private lemma reduced_28 : IsReducedPGroup 2 (ZMod 2 × ZMod 8) where
     refine ⟨((3 : ℕ) : Ordinal), ?_⟩
     rw [ulmSubgroup_nat]
     ext x
-    simp only [pPow, AddSubgroup.mem_mk, Set.mem_setOf_eq, AddSubgroup.mem_bot,
+    simp only [pPow, AddSubgroup.mem_mk, Set.mem_ofPred_eq, AddSubgroup.mem_bot,
       AddSubsemigroup.mem_mk, AddSubmonoid.mem_mk]
     constructor
     · rintro ⟨y, rfl⟩; revert y; decide
@@ -84,7 +84,7 @@ theorem ulm_44_zero : ulmInvariant 2 (0 : Ordinal) (G := ZMod 4 × ZMod 4) = 0 :
     have h1 : Order.succ (0 : Ordinal) = ((1 : ℕ) : Ordinal) := by simp
     rw [h1, ulmSubgroup_nat]
     obtain ⟨hp, -⟩ := hx
-    simp only [pPow, AddSubgroup.mem_mk, Set.mem_setOf_eq, AddSubsemigroup.mem_mk,
+    simp only [pPow, AddSubgroup.mem_mk, Set.mem_ofPred_eq, AddSubsemigroup.mem_mk,
       AddSubmonoid.mem_mk]
     revert hp
     revert x
@@ -114,7 +114,7 @@ theorem ulm_28_ne_zero : ulmInvariant 2 (0 : Ordinal) (G := ZMod 2 × ZMod 8) �
     obtain ⟨-, hin⟩ := this
     have h1 : Order.succ (0 : Ordinal) = ((1 : ℕ) : Ordinal) := by simp
     rw [h1, ulmSubgroup_nat] at hin
-    simp only [pPow, AddSubgroup.mem_mk, Set.mem_setOf_eq, AddSubsemigroup.mem_mk,
+    simp only [pPow, AddSubgroup.mem_mk, Set.mem_ofPred_eq, AddSubsemigroup.mem_mk,
       AddSubmonoid.mem_mk] at hin
     revert hin
     decide

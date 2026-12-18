@@ -32,7 +32,7 @@ variable {G : Type*} [AddCommGroup G]
 
 lemma ulmSubgroup_succ (α : Ordinal) :
     ulmSubgroup p (Order.succ α) (G := G) = pImage p (ulmSubgroup p α) := by
-  rw [ulmSubgroup, Ordinal.limitRecOn_succ, ulmSubgroup]
+  rw [Order.succ_eq_add_one, ulmSubgroup, Ordinal.limitRecOn_add_one, ulmSubgroup]
 
 lemma ulmSubgroup_limit (o : Ordinal) (ho : Order.IsSuccLimit o) :
     ulmSubgroup p o (G := G) = ⨅ (β : Ordinal) (_ : β < o), ulmSubgroup p β := by
@@ -63,15 +63,15 @@ lemma ulmSubgroup_antitone : Antitone (fun α ↦ ulmSubgroup p α (G := G)) := 
         intro α hαβ
         have h0 : α = 0 := le_antisymm hαβ bot_le
         simp [h0]
-    | succ β ih =>
+    | add_one β ih =>
         intro α hαβ
-        have hs : ulmSubgroup p (Order.succ β) (G := G) ≤ ulmSubgroup p β := by
-          rw [ulmSubgroup_succ]
+        have hs : ulmSubgroup p (β + 1) (G := G) ≤ ulmSubgroup p β := by
+          rw [← Order.succ_eq_add_one, ulmSubgroup_succ]
           intro x hx
           rcases hx with ⟨y, hy, rfl⟩
           simpa using (ulmSubgroup p β (G := G)).nsmul_mem hy p
         rcases lt_or_eq_of_le hαβ with hlt | rfl
-        · exact hs.trans (ih α (Order.le_of_lt_succ hlt))
+        · exact hs.trans (ih α (Order.le_of_lt_add_one hlt))
         · exact le_rfl
     | limit o ho IH =>
         intro α hαβ
@@ -101,7 +101,7 @@ lemma mem_ulmSubgroup_add_nat_iff (α : Ordinal) (n : ℕ) (x : G) :
   | zero =>
       simp
   | succ n ih =>
-      rw [natCast_succ, add_succ, mem_ulmSubgroup_succ_iff]
+      rw [Nat.cast_add_one, ← add_assoc, ← Order.succ_eq_add_one, mem_ulmSubgroup_succ_iff]
       constructor
       · rintro ⟨z, hz, rfl⟩
         rcases (ih z).1 hz with ⟨y, hy, rfl⟩
@@ -122,10 +122,10 @@ lemma map_ulmSubgroup_le {H : Type*} [AddCommGroup H] (φ : G →+ H) (α : Ordi
   induction α using Ordinal.limitRecOn with
   | zero =>
       simp [ulmSubgroup]
-  | succ α ih =>
+  | add_one α ih =>
       intro y hy
       rcases hy with ⟨x, hx, rfl⟩
-      rw [ulmSubgroup_succ] at hx ⊢
+      rw [← Order.succ_eq_add_one, ulmSubgroup_succ] at hx ⊢
       rcases hx with ⟨z, hz, rfl⟩
       exact ⟨φ z, ih ⟨z, hz, rfl⟩, by simp⟩
   | limit o ho IH =>

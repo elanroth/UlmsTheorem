@@ -80,7 +80,7 @@ set_option linter.unusedSectionVars false
 variable {G : Type*} [AddCommGroup G]
 
 @[simp] lemma pHeight_zero : pHeight p (0 : G) = ⊤ := by
-  simp only [pHeight, if_true]
+  simp only [pHeight, ite_true]
 
 lemma pHeight_ge_iff (x : G) (n : ℕ) :
     (n : ℕ∞) ≤ pHeight p x ↔ ∃ y : G, p ^ n • y = x := by
@@ -88,7 +88,7 @@ lemma pHeight_ge_iff (x : G) (n : ℕ) :
   · subst hx
     simp only [pHeight_zero, le_top, true_iff]
     exact ⟨0, smul_zero _⟩
-  · simp only [pHeight, if_neg hx]
+  · simp only [pHeight, ite_eq_right hx]
     constructor
     · intro h
       contrapose! h
