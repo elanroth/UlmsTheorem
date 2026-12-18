@@ -1,90 +1,100 @@
 # Ulm's theorem in Lean 4
 
-A formalization of **Ulm's theorem**: two countable reduced abelian `p`-groups are
-isomorphic if and only if they have the same Ulm invariants at every ordinal.
+A Lean 4 / Mathlib formalization of **Ulm's theorem**: two countable reduced abelian
+`p`-groups are isomorphic if and only if they have the same Ulm invariants.
 
-```
-theorem ulm_theorem {G H : Type u} [AddCommGroup G] [AddCommGroup H]
+## The theorem
+
+Fix a prime `p` and an abelian `p`-group `G`.
+
+- `p^α G` is defined for every ordinal `α` by `p^0 G = G`, `p^(α+1) G = p (p^α G)`, and
+  `p^λ G = ⋂_{β<λ} p^β G` at limits. `G` is **reduced** if it has no nonzero divisible
+  subgroup; for a `p`-group this means `p^α G = 0` for some `α`.
+- Let `G[p] = {x : p x = 0}` and `P_α = G[p] ∩ p^α G`. The **`α`-th Ulm invariant** of `G`
+  is `f_G(α) = dim_{ℤ/p} (P_α / P_{α+1})`, a cardinal.
+
+> **Theorem (Ulm).** Two countable reduced abelian `p`-groups `G` and `H` are isomorphic
+> if and only if `f_G(α) = f_H(α)` for every ordinal `α`.
+
+In Lean ([`Ulm/Theorem.lean`](Ulm/Theorem.lean)):
+
+```lean
+theorem ulm_theorem (p : ℕ) [Fact p.Prime] {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     [Countable G] [Countable H]
     (hGred : IsReducedPGroup p G) (hHred : IsReducedPGroup p H) :
     Nonempty (G ≃+ H) ↔
       ∀ α : Ordinal.{0}, ulmInvariant p α (G := G) = ulmInvariant p α (G := H)
 ```
 
-`Lib/Ulm/Theorem.lean`. Both directions are separate proved theorems
-(`ulm_invariants_of_iso`, `iso_of_ulm_invariants`); the biconditional is their
-conjunction.
+The two directions are also available separately as `ulm_invariants_of_iso` and
+`iso_of_ulm_invariants`. The proof of the hard direction follows Kaplansky: an extension
+lemma for height-preserving isomorphisms between finite subgroups, then a back-and-forth
+construction over enumerations of `G` and `H`.
 
-## Statement fidelity
+The definitions a reader should check are short:
 
-The classical statement, for comparison:
+| Lean name | Meaning | File |
+|---|---|---|
+| `IsReducedPGroup p G` | every element has order a power of `p`, and `p^α G = 0` for some `α` | [`Ulm/PGroups/Heights.lean`](Ulm/PGroups/Heights.lean) |
+| `ulmSubgroup p α` | `p^α G` | [`Ulm/PGroups/UlmSubgroups.lean`](Ulm/PGroups/UlmSubgroups.lean) |
+| `pSocleAt p α` | `P_α = G[p] ∩ p^α G` | [`Ulm/PGroups/Socle.lean`](Ulm/PGroups/Socle.lean) |
+| `ulmInvariant p α` | `Module.rank (ZMod p) (P_α ⧸ P_{α+1})` | [`Ulm/PGroups/UlmInvariants.lean`](Ulm/PGroups/UlmInvariants.lean) |
+
+## Comparison with the classical statement
 
 > **Theorem 14.** *Two reduced countable primary abelian groups are isomorphic if and
 > only if they have the same Ulm invariants.*
-> — Kaplansky, *Infinite Abelian Groups*, p. 27
+> (Kaplansky, *Infinite Abelian Groups*, p. 27)
 
-with the invariant defined on the same page as the dimension of `P_α / P_{α+1}` over
-`ℤ/p`, where `P = {x : px = 0}` and `P_α = P ∩ p^α G`. Fuchs states it as Theorem 1.6
-(*Abelian Groups*, 2015, p. 346) with the UK-invariant on p. 344.
+Kaplansky defines the invariant on the same page as the dimension of `P_α / P_{α+1}` over
+`ℤ/p`. Fuchs states the theorem as Theorem 1.6 of *Abelian Groups* (2015), p. 346.
 
-The Lean matches on every axis: it is a genuine biconditional, the conclusion is
-`Nonempty (G ≃+ H)` rather than a one-sided embedding, the quantifier ranges over all
-of `Ordinal.{0}` rather than `ℕ`, and countability and reducedness are both present and
-both genuinely used. `ulmInvariant` is literally `Module.rank (ZMod p) (P_α ⧸ P_{α+1})`.
+The Lean statement is a biconditional, its conclusion is an isomorphism `G ≃+ H`, and the
+invariants are compared at every ordinal, not only at finite levels. The hypothesis
+`[Countable]` is needed: without it the theorem is false, with counterexamples of
+cardinality `ℵ₁` (Fuchs, *Abelian Groups*, 1960, §39).
 
-**Countability is load-bearing, not decorative.** Ulm's theorem is *false* without it —
-Fuchs (Pergamon 1960) has a section titled "Non-isomorphic groups with the same Ulm
-sequence" (§39, p. 134) giving a counterexample at cardinality `ℵ₁`, and Crawley,
-*Pacific J. Math.* 22 (1967) 235–239 records the same failure. Removing `[Countable]`
-and discharging the conclusion with `ulm_theorem` fails to synthesize the instance; the
-proof consumes countability at `Lib/Ulm/Classification.lean` via `exists_surjective_nat`.
+## Verifying
 
-## Verifying it
+1. Install Lean with [elan](https://github.com/leanprover/elan). The version is pinned in
+   `lean-toolchain`.
+2. `lake exe cache get` downloads prebuilt Mathlib.
+3. `lake build` builds the library and the tests.
 
-Do not try to check completeness by grepping for `sorry` — that cannot see a hole in a
-dependency, and neither can the editor's checkmarks. The real check is:
+The build fails if any proof is incomplete. [`UlmTest/AxiomGate.lean`](UlmTest/AxiomGate.lean)
+records the axioms that `ulm_theorem` and its two directions depend on, and the build
+checks them against the expected list:
 
-```bash
-lake build Test.AxiomGate
+```
+'ulm_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-`Test/AxiomGate.lean` pins the axiom lists of `ulm_theorem` and both directions with
-`#guard_msgs`. If a `sorry`, a new axiom, or an unfinished dependency ever enters, the
-build fails. The expected list is Lean's three standard axioms and nothing else.
+These are Lean's three standard axioms. An unfinished proof would add `sorryAx` to the
+list and the build would stop.
 
-## Non-vacuity
-
-`Test/UlmDifferentialRegression.lean` derives a known non-isomorphism *from* the
-theorem. `Z/4 ⊕ Z/4` and `Z/2 ⊕ Z/8` both have order 16, two cyclic summands, and socle
-dimension 2 — only the Ulm invariant separates them. The file proves `f(0) = 0` for the
-first and `f(0) ≠ 0` for the second, then concludes they are non-isomorphic. A
-degenerate, mis-indexed, or group-blind invariant could not pass this.
-
-For a finite direct sum of cyclics, `f(n)` counts the summands of order `p^(n+1)` — note
-the off-by-one — so the two vectors are `0,2,0,…` and `1,0,1,…`. That formula is stated
-in E. A. Walker, "Ulm's Theorem for Totally Projective Groups", *Proc. Amer. Math. Soc.*
-37 (1973), 387–392, p. 387.
+[`UlmTest/UlmDifferentialRegression.lean`](UlmTest/UlmDifferentialRegression.lean) guards
+against a vacuous or mis-indexed invariant. It computes `f(0)` for `ℤ/4 ⊕ ℤ/4` and
+`ℤ/2 ⊕ ℤ/8`, which have the same order, the same number of cyclic summands and the same
+socle dimension, and deduces from the theorem that they are not isomorphic. (For a finite
+direct sum of cyclic groups, `f(n)` is the number of summands of order `p^(n+1)`.)
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `Lib/PGroups/` | `p`-groups, heights, the transfinite Ulm filtration `p^α G`, the socle, and the Ulm invariant |
-| `Lib/Ulm/` | purity, Kaplansky's extension lemma, the back-and-forth assembly, and the theorem |
-| `Test/` | the axiom gate, regression tests, and the differential test |
+| [`Ulm/PGroups/`](Ulm/PGroups) | `p`-height, the filtration `p^α G`, the socle, Ulm invariants |
+| [`Ulm/`](Ulm) | invariance under isomorphism, proper elements, Kaplansky's extension lemma, the back-and-forth construction, the theorem |
+| [`UlmTest/`](UlmTest) | the axiom check and the non-vacuity test |
 
-## Provenance
+The library [RAPs](https://github.com/elanroth/RAPs) builds on this one.
 
-This repository was extracted from a larger private multi-project repository, retaining
-the commit history of the files kept here. Nine of the twenty-four commit messages were
-rewritten during extraction: their originals described work in a component that is not
-part of this repository, and each rewritten message says so explicitly in a trailer and
-describes only the changes to files retained here. No file contents were altered by the
-extraction; the build configuration, this README, and `Test/AxiomGate.lean` are new.
+## How this was made
 
-The early history is candid about its tooling: several 2026-03 and 2026-04 commits are
-bulk AI-assisted proving passes, and are named as such.
+The proofs were written with the help of AI coding assistants and then cleaned up for
+release. Lean's kernel checks every proof; the statements and definitions above are the
+part to read.
 
-## License
+## Citing and licence
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+See [`CITATION.cff`](CITATION.cff). Released under the Apache 2.0 licence; see
+[`LICENSE`](LICENSE).
