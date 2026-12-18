@@ -1,5 +1,3 @@
-import Mathlib
-
 /-!
 # Basic imports and shared notation
 

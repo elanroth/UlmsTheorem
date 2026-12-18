@@ -1,3 +1,6 @@
+import Mathlib.Data.ENat.Lattice
+import Mathlib.Order.CompletePartialOrder
+import Mathlib.Tactic.Cases
 import Ulm.PGroups.UlmSubgroups
 
 /-!

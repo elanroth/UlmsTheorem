@@ -1,3 +1,6 @@
+import Mathlib.Algebra.CharP.Defs
+import Mathlib.Algebra.Group.Subgroup.Map
+import Mathlib.SetTheory.Ordinal.Arithmetic
 import Ulm.PGroups.Subgroups
 
 /-!

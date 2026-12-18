@@ -1,3 +1,4 @@
+import Mathlib.RingTheory.Coprime.Lemmas
 import Ulm.PGroups.Morphisms
 import Ulm.PGroups.Socle
 

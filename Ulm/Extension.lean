@@ -1,3 +1,5 @@
+import Mathlib.GroupTheory.FiniteAbelian.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Ulm.Pure
 
 /-!

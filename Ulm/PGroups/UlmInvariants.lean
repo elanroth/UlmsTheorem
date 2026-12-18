@@ -1,3 +1,4 @@
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Ulm.PGroups.Socle
 
 /-!

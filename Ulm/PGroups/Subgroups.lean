@@ -1,3 +1,6 @@
+import Mathlib.Algebra.Group.Subgroup.Lattice
+import Mathlib.Algebra.Module.NatInt
+import Mathlib.Data.Nat.Prime.Defs
 import Ulm.PGroups.Basic
 
 /-!

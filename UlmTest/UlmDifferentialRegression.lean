@@ -1,3 +1,6 @@
+import Mathlib.GroupTheory.Nilpotent
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.SimpleRing.Principal
 import Ulm.Theorem
 
 /-!
