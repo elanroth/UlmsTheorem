@@ -2,7 +2,6 @@ import Ulm.Classification
 import Ulm.Extension
 import Ulm.Invariance
 import Ulm.PGroups.Heights
-import Ulm.PGroups.Morphisms
 import Ulm.PGroups.Socle
 import Ulm.PGroups.Subgroups
 import Ulm.PGroups.UlmInvariants
