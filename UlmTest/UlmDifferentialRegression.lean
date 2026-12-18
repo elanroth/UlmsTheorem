@@ -1,4 +1,4 @@
-import Lib.Ulm.Theorem
+import Ulm.Theorem
 
 /-!
 DIFFERENTIAL TEST OF `ulm_theorem` AGAINST INDEPENDENTLY-KNOWN GROUND TRUTH.
@@ -33,7 +33,7 @@ Two checks that cannot live in a build, recorded here so they are not lost:
   235-239, records the same failure. Stating `ulm_theorem`'s conclusion without
   `[Countable G] [Countable H]` and discharging it with `ulm_theorem` fails on
   `failed to synthesize Countable G`, and the proof consumes countability for
-  real at `Lib/Ulm/Classification.lean:283` via `exists_surjective_nat`.
+  real at `Ulm/Classification.lean:283` via `exists_surjective_nat`.
 * **No external artifact exists to test against.** As of 2026-08-27 Ulm's
   theorem is not formalized in Mathlib, the Isabelle AFP, Coq, Mizar, Metamath,
   or any other Lean project, and Mathlib's finite-abelian structure theorem is

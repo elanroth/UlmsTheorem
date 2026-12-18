@@ -1,4 +1,4 @@
-import Lib.Ulm.Invariance
+import Ulm.Invariance
 
 /-!
 # Morphisms and invariance lemmas

@@ -1,4 +1,4 @@
-import Lib.PGroups.UlmSubgroups
+import Ulm.PGroups.UlmSubgroups
 
 /-!
 # Reducedness and height theory

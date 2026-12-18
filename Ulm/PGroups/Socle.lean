@@ -1,4 +1,4 @@
-import Lib.PGroups.Defs
+import Ulm.PGroups.Defs
 
 /-!
 # Socle-level constructions

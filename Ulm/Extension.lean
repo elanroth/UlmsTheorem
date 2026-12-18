@@ -1,4 +1,4 @@
-import Lib.Ulm.Pure
+import Ulm.Pure
 
 /-!
 # Extension lemmas for Ulm's theorem
@@ -18,7 +18,7 @@ variable {H : Type u} [AddCommGroup H]
 
 /-! ## Kaplansky's finite-stage data -/
 
--- `IsProper` now lives in `Lib.Ulm.Pure`, next to `ulmHeight`, so that the
+-- `IsProper` now lives in `Ulm.Pure`, next to `ulmHeight`, so that the
 -- Section 1 definitions layer can use it without importing this file.
 
 /-- `S_α = S ∩ G_α`. -/

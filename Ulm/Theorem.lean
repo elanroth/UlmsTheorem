@@ -1,5 +1,5 @@
-import Lib.Ulm.Classification
-import Lib.Ulm.Invariance
+import Ulm.Classification
+import Ulm.Invariance
 
 /-!
 # Ulm's theorem

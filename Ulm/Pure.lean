@@ -1,5 +1,5 @@
-import Lib.PGroups.Morphisms
-import Lib.PGroups.Socle
+import Ulm.PGroups.Morphisms
+import Ulm.PGroups.Socle
 
 /-!
 # Pure subgroups and height-preserving partial maps

@@ -1,4 +1,4 @@
-import Lib.PGroups.Basic
+import Ulm.PGroups.Basic
 
 /-!
 # Subgroup-level algebra for reduced abelian p-groups

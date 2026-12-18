@@ -1,4 +1,4 @@
-import Lib.PGroups.UlmInvariants
+import Ulm.PGroups.UlmInvariants
 
 /-!
 # Invariance of Ulm data under isomorphism

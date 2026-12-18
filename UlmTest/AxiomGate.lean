@@ -1,4 +1,4 @@
-import Lib.Ulm.Theorem
+import Ulm.Theorem
 
 /-!
 # Axiom gate for Ulm's theorem

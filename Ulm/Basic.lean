@@ -12,8 +12,8 @@ We formalize **Ulm's theorem**: two countable reduced abelian p-groups are
 isomorphic iff their Ulm invariants agree at every ordinal.
 
 The supporting layer — the transfinite Ulm filtration `p^α G`, the socle,
-heights, purity, and Kaplansky's extension lemma — lives in `Lib/PGroups/` and
-`Lib/Ulm/`, and is reusable independently of the theorem.
+heights, purity, and Kaplansky's extension lemma — lives in `Ulm/PGroups/` and
+`Ulm/`, and is reusable independently of the theorem.
 
 ## Notation
 

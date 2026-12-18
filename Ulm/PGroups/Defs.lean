@@ -1,4 +1,4 @@
-import Lib.PGroups.Heights
+import Ulm.PGroups.Heights
 
 /-!
 # Reduced abelian p-groups: legacy compatibility import
@@ -6,10 +6,10 @@ import Lib.PGroups.Heights
 Historically the core algebra for reduced abelian `p`-groups lived in this file.
 It now re-exports the reorganized `PGroups` layer:
 
-- `Lib.PGroups.Subgroups`
-- `Lib.PGroups.UlmSubgroups`
-- `Lib.PGroups.Heights`
+- `Ulm.PGroups.Subgroups`
+- `Ulm.PGroups.UlmSubgroups`
+- `Ulm.PGroups.Heights`
 
-Existing imports of `Lib.PGroups.Defs` therefore continue to work while the
+Existing imports of `Ulm.PGroups.Defs` therefore continue to work while the
 library is migrated to the new layout.
 -/

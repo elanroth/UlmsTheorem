@@ -1,4 +1,4 @@
-import Lib.Ulm.Extension
+import Ulm.Extension
 
 /-!
 # Classification machinery for countable reduced abelian p-groups
