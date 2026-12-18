@@ -1,45 +1,70 @@
+/-
+Copyright (c) 2026 Elan Roth. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Elan Roth
+-/
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Ulm.PGroups.Socle
 
 /-!
 # Ulm invariants
 
-For a prime p and a reduced abelian p-group G, the **Ulm invariant** at ordinal α is
-  f_G(α) = dim_{ℤ/pℤ} (P_α / P_{α+1}),
-where `P_α = G[p] ∩ p^α·G = pSocleAt p α`.
+For a prime `p`, an abelian group `G` and an ordinal `α`, let `P_α = G[p] ∩ p^α G`. The
+**Ulm invariant** of `G` at `α` is
+`f_α(G) = dim_{ℤ/p} (P_α / P_{α+1})`,
+a cardinal. Ulm's theorem says that these cardinals, over all `α`, determine a countable
+reduced abelian `p`-group up to isomorphism.
 
-We also keep the raw filtration quotient `G_α / G_{α+1}` available as
-`layerQuotient` / `layerInvariant`; this is useful auxiliary data, but it is
-not the classical Ulm invariant used in Ulm's theorem.
+The file also defines the invariants of a group relative to a subgroup `S ≤ G` that the
+extension argument and the back-and-forth analysis use: the Hill invariant
+`P_α / (P_α ∩ (S + p^(α+1) G))`, the marked-graded space `P_α / (P_{α+1} + (S ∩ P_α))`,
+and the overhang, which measures the difference between the two.
 
 ## Main definitions
 
-- `layerQuotient p α G` : the quotient group `(p^α·G) / (p^(α+1)·G)`
-- `layerInvariant p α G` : the cardinal rank of `layerQuotient` as a `ℤ/pℤ`-module
-- `ulmQuotient p α G` : the quotient group `P_α / P_{α+1}`
-- `ulmInvariant p α G` : the cardinal rank of `ulmQuotient` as a `ℤ/pℤ`-module
-- `ulmLength p G` : the least ordinal α with `p^α·G = 0`  (exists for reduced groups)
+* `ulmQuotient p α`: the quotient `P_α / P_{α+1}`, a vector space over `ℤ/p`.
+* `ulmInvariant p α`: the Ulm invariant `f_α(G) = dim_{ℤ/p} (P_α / P_{α+1})`.
+* `ulmLength p hred`: the least `α` with `p^α G = 0`, for a reduced `p`-group `G`.
+* `hillInvariant p S α`: the Hill invariant of `G` relative to `S`, also called the
+  relative Ulm invariant (`relativeUlmInvariant`).
+* `markedGradedInvariant p S α`: the dimension of `P_α / (P_{α+1} + (S ∩ P_α))`.
+* `overhangInvariant p S α`: the dimension of the kernel of the natural surjection from the
+  marked-graded space onto the Hill space.
+* `layerQuotient p α`, `layerInvariant p α`: the quotient `p^α G / p^(α+1) G` and its
+  dimension. These are auxiliary; they are not the Ulm invariants.
+
+## Main statements
+
+* `ulmLength.inv_zero_of_ge`: the Ulm invariants vanish from the Ulm length on.
+* `hillInvariant_bot`, `markedGradedInvariant_bot`: relative to `S = 0`, both relative
+  invariants are the Ulm invariant.
+* `relativeUlmInvariant_add_occupiedInvariant`: the Hill invariant plus the dimension of
+  the part of `P_α / P_{α+1}` occupied by `S` is the Ulm invariant.
+* `hillInvariant_add_overhangInvariant`: the Hill invariant plus the overhang is the
+  marked-graded invariant.
 
 ## References
-- Fuchs, "Abelian Groups", Chapter 11, §1
-- Kaplansky, "Infinite Abelian Groups", Theorem 14
+
+* L. Fuchs, *Abelian Groups*, Springer, 2015, Chapter 11, Section 1.
+* I. Kaplansky, *Infinite Abelian Groups*, University of Michigan Press, 1954, Theorem 14.
+* K. Benabdallah, B. Charles, A. Mader, for the overhang at finite levels.
 -/
 
 open Ordinal Cardinal
 
 variable (p : ℕ) [hp : Fact p.Prime]
 
-/-! ### The raw filtration quotient `G_α / G_{α+1}` -/
+/-! ### The filtration quotient `p^α G / p^(α+1) G` -/
 
-/-- `G_(α+1)` as a subgroup of `G_α`. -/
+/-- The inclusion `p^(α+1) G → p^α G`. -/
 noncomputable def layerSuccIncl {G : Type*} [AddCommGroup G] (α : Ordinal) :
     ulmSubgroup p (Order.succ α) (G := G) →+ ulmSubgroup p α (G := G) := by
   refine AddSubgroup.subtype _ |>.codRestrict _ ?_
   intro x
   exact ulmSubgroup_antitone p (Order.le_succ α) x.property
 
-/-- The quotient `G_α / G_{α+1}`. This is useful auxiliary filtration data, but
-it is not the classical Ulm invariant. -/
+/-- The quotient `p^α G / p^(α+1) G`. Its dimension is not the Ulm invariant: the Ulm
+invariant uses only the socle, `P_α / P_{α+1}`. -/
 noncomputable def layerQuotient {G : Type*} [AddCommGroup G] (α : Ordinal) :
     Type _ :=
   (ulmSubgroup p α (G := G)) ⧸
@@ -51,24 +76,13 @@ noncomputable instance {G : Type*} [AddCommGroup G] (α : Ordinal) :
   unfold layerQuotient
   infer_instance
 
-/-- Every element of `G_α / G_{α+1}` has order `p`. -/
+/-- Every element of `p^α G / p^(α+1) G` is killed by `p`. -/
 lemma layerQuotient_orderOf_dvd_p {G : Type*} [AddCommGroup G] (α : Ordinal)
-    (x : layerQuotient p α (G := G)) : p • x = 0 := by
-  refine Quotient.inductionOn x ?_
-  intro a
-  change QuotientAddGroup.mk'
-      ((ulmSubgroup p (Order.succ α) (G := G)).comap (ulmSubgroup p α (G := G)).subtype)
-      (p • a) =
-    QuotientAddGroup.mk'
-      ((ulmSubgroup p (Order.succ α) (G := G)).comap (ulmSubgroup p α (G := G)).subtype)
-      0
-  have hmem : (p • (a : G)) ∈ ulmSubgroup p (Order.succ α) (G := G) := by
-    rw [ulmSubgroup_succ]
-    exact ⟨a, a.property, rfl⟩
-  apply (QuotientAddGroup.mk'_eq_mk' _).2
-  refine ⟨-(p • a), ?_, by simp⟩
-  exact (ulmSubgroup p (Order.succ α) (G := G)).neg_mem hmem
+    (x : layerQuotient p α (G := G)) : p • x = 0 :=
+  Quotient.inductionOn x fun a ↦ (QuotientAddGroup.eq_zero_iff (p • a)).2 <|
+    (mem_ulmSubgroup_succ_iff p α _).2 ⟨a, a.2, rfl⟩
 
+/-- `p^α G / p^(α+1) G` is a vector space over `ℤ/p`. -/
 noncomputable instance layerQuotient_module {G : Type*} [AddCommGroup G]
     (α : Ordinal) : Module (ZMod p) (layerQuotient p α (G := G)) := by
   classical
@@ -76,24 +90,24 @@ noncomputable instance layerQuotient_module {G : Type*} [AddCommGroup G]
   intro x
   simpa using layerQuotient_orderOf_dvd_p p α x
 
-/-- The raw filtration-layer rank `dim_{ℤ/pℤ}(G_α / G_{α+1})`. -/
+/-- The dimension `dim_{ℤ/p} (p^α G / p^(α+1) G)`. -/
 noncomputable def layerInvariant {G : Type*} [AddCommGroup G]
     (α : Ordinal) : Cardinal :=
   Module.rank (ZMod p) (layerQuotient p α (G := G))
 
-/-! ### The classical Ulm quotient `P_α / P_{α+1}` -/
+/-! ### The Ulm quotient `P_α / P_{α+1}` -/
 
-/-- `P_(α+1)` as a `ZMod p`-submodule of `P_α`. -/
+/-- `P_{α+1}` as a `ℤ/p`-subspace of `P_α`. -/
 noncomputable def ulmDenSubmodule {G : Type*} [AddCommGroup G] (α : Ordinal) :
     Submodule (ZMod p) (pSocleAt p α (G := G)) :=
   AddSubgroup.toZModSubmodule p (pSocleAt_succ_subgroupOf p α)
 
-/-- The classical Ulm quotient at `α`: `P_α / P_{α+1}`. -/
+/-- The Ulm quotient `P_α / P_{α+1}` at `α`, where `P_α = G[p] ∩ p^α G`. -/
 abbrev ulmQuotient {G : Type*} [AddCommGroup G] (α : Ordinal) :
     Type _ :=
   (pSocleAt p α (G := G)) ⧸ ulmDenSubmodule p α
 
-/-- Every element of the classical Ulm quotient has order `p`. -/
+/-- Every element of the Ulm quotient `P_α / P_{α+1}` is killed by `p`. -/
 lemma ulmQuotient_orderOf_dvd_p {G : Type*} [AddCommGroup G] (α : Ordinal)
     (x : ulmQuotient p α (G := G)) : p • x = 0 := by
   refine Quotient.inductionOn x ?_
@@ -105,40 +119,39 @@ lemma ulmQuotient_orderOf_dvd_p {G : Type*} [AddCommGroup G] (α : Ordinal)
   rw [hp0]
   rfl
 
-/-- The classical Ulm invariant `f_G(α) = dim_{ℤ/pℤ}(P_α / P_{α+1})`. -/
+/-- The **Ulm invariant** `f_α(G) = dim_{ℤ/p} (P_α / P_{α+1})`, where
+`P_α = G[p] ∩ p^α G`. It is a cardinal; it is `0` from the Ulm length of `G` on. -/
 noncomputable def ulmInvariant {G : Type*} [AddCommGroup G]
     (α : Ordinal) : Cardinal :=
   Module.rank (ZMod p) (ulmQuotient p α (G := G))
 
-/-! ### Hill, marked-graded, and overhang invariants -/
+/-! ### Invariants relative to a subgroup: Hill, marked-graded, overhang -/
 
 section RelativeInvariants
 
 variable {G : Type*} [AddCommGroup G]
 
-/-- The marked-graded denominator
-`P_(α+1) + (S ∩ P_α)`, viewed as a subgroup of `P_α`. -/
+/-- The subgroup `P_{α+1} + (S ∩ P_α)` of `P_α`, for a subgroup `S ≤ G`. -/
 noncomputable def markedGradedDen (S : AddSubgroup G) (α : Ordinal) :
     AddSubgroup (pSocleAt p α (G := G)) :=
   (pSocleAt p (Order.succ α) ⊔ (S ⊓ pSocleAt p α)).comap
     (pSocleAt p α).subtype
 
-/-- The marked-graded denominator as a `ZMod p`-submodule of `P_α`. -/
+/-- `P_{α+1} + (S ∩ P_α)` as a `ℤ/p`-subspace of `P_α`. -/
 noncomputable def markedGradedSubmodule (S : AddSubgroup G) (α : Ordinal) :
     Submodule (ZMod p) (pSocleAt p α (G := G)) :=
   AddSubgroup.toZModSubmodule p (markedGradedDen p S α)
 
-/-- The marked-graded socle space
-`P_α / (P_(α+1) + (S ∩ P_α))`. -/
+/-- The marked-graded space `P_α / (P_{α+1} + (S ∩ P_α))`: the part of the Ulm quotient
+`P_α / P_{α+1}` not spanned by elements of `S`. -/
 abbrev markedGradedQuotient (S : AddSubgroup G) (α : Ordinal) : Type _ :=
   (pSocleAt p α (G := G)) ⧸ markedGradedSubmodule p S α
 
-/-- The rank of the marked-graded socle space
-`dim_(ZMod p) P_α / (P_(α+1) + (S ∩ P_α))`. -/
+/-- The marked-graded invariant `dim_{ℤ/p} (P_α / (P_{α+1} + (S ∩ P_α)))`. -/
 noncomputable def markedGradedInvariant (S : AddSubgroup G) (α : Ordinal) : Cardinal :=
   Module.rank (ZMod p) (markedGradedQuotient p S α)
 
-/-- With no marked subgroup, the marked-graded invariant is the ordinary Ulm invariant. -/
+/-- Relative to `S = 0`, the marked-graded invariant is the Ulm invariant. -/
 theorem markedGradedInvariant_bot (α : Ordinal) :
     markedGradedInvariant p (⊥ : AddSubgroup G) α = ulmInvariant p α (G := G) := by
   have hden :
@@ -153,45 +166,36 @@ theorem markedGradedInvariant_bot (α : Ordinal) :
       ((pSocleAt p α (G := G)) ⧸ ulmDenSubmodule p α)
   rw [hden]
 
-/-- The Fuchs/Walker Hill denominator
-`P_α ∩ (S + G_(α+1))`, viewed inside `P_α`. -/
+/-- The subgroup `P_α ∩ (S + p^(α+1) G)` of `P_α`, for a subgroup `S ≤ G`. -/
 noncomputable def hillDen (S : AddSubgroup G) (α : Ordinal) :
     AddSubgroup (pSocleAt p α (G := G)) :=
   (pSocleAt p α ⊓ (S ⊔ ulmSubgroup p (Order.succ α))).comap
     (pSocleAt p α).subtype
 
-/-- The Hill denominator as a `ZMod p`-submodule of `P_α`. -/
+/-- `P_α ∩ (S + p^(α+1) G)` as a `ℤ/p`-subspace of `P_α`. -/
 noncomputable def hillSubmodule (S : AddSubgroup G) (α : Ordinal) :
     Submodule (ZMod p) (pSocleAt p α (G := G)) :=
   AddSubgroup.toZModSubmodule p (hillDen p S α)
 
-/-- The Fuchs/Walker Hill (relative Ulm) space
-`P_α / (P_α ∩ (S + G_(α+1)))`. -/
+/-- The Hill space `P_α / (P_α ∩ (S + p^(α+1) G))` of `G` relative to `S`, also called the
+relative Ulm space (Fuchs, Chapter 11). -/
 abbrev hillQuotient (S : AddSubgroup G) (α : Ordinal) : Type _ :=
   (pSocleAt p α (G := G)) ⧸ hillSubmodule p S α
 
-/-- The Fuchs/Walker Hill invariant. Its nonzero classes are exactly the
-order-`p`, exact-height-`α` elements proper with respect to `S`. -/
+/-- The **Hill invariant** `f_α(G, S) = dim_{ℤ/p} (P_α / (P_α ∩ (S + p^(α+1) G)))`. A nonzero
+class is represented by an element of order `p` and height exactly `α` that is proper with
+respect to `S` (see `relativeUlmQuotient_nontrivial_iff_proper`). -/
 noncomputable def hillInvariant (S : AddSubgroup G) (α : Ordinal) : Cardinal :=
   Module.rank (ZMod p) (hillQuotient p S α)
 
-/-- With no marked subgroup, the Hill invariant is the ordinary Ulm invariant. -/
+/-- Relative to `S = 0`, the Hill invariant is the Ulm invariant. -/
 theorem hillInvariant_bot (α : Ordinal) :
     hillInvariant p (⊥ : AddSubgroup G) α = ulmInvariant p α (G := G) := by
   have hden :
       hillSubmodule p (⊥ : AddSubgroup G) α = ulmDenSubmodule p α := by
     ext x
-    change
-      ((x : G) ∈ pSocleAt p α ⊓
-        ((⊥ : AddSubgroup G) ⊔ ulmSubgroup p (Order.succ α))) ↔
-      (x : G) ∈ pSocleAt p (Order.succ α)
-    simp only [bot_sup_eq, AddSubgroup.mem_inf]
-    constructor
-    · rintro ⟨_, hxSucc⟩
-      exact (mem_pSocleAt p (Order.succ α) (x : G)).2
-        ⟨(mem_pSocleAt p α (x : G)).1 x.property |>.1, hxSucc⟩
-    · intro hx
-      exact ⟨x.property, (mem_pSocleAt p (Order.succ α) (x : G)).1 hx |>.2⟩
+    simp [hillSubmodule, hillDen, ulmDenSubmodule, pSocleAt_succ_subgroupOf,
+      AddSubgroup.mem_addSubgroupOf, ((mem_pSocleAt p α (x : G)).1 x.property).1]
   unfold hillInvariant ulmInvariant
   change Module.rank (ZMod p)
       ((pSocleAt p α (G := G)) ⧸ hillSubmodule p (⊥ : AddSubgroup G) α) =
@@ -199,39 +203,35 @@ theorem hillInvariant_bot (α : Ordinal) :
       ((pSocleAt p α (G := G)) ⧸ ulmDenSubmodule p α)
   rw [hden]
 
-/-- BCM's "relative Ulm" terminology names the same quotient as the
-Fuchs/Walker Hill invariant. -/
+/-- Another name for `hillDen`, in relative-Ulm terminology. -/
 noncomputable abbrev relativeUlmDen (S : AddSubgroup G) (α : Ordinal) :=
   hillDen p S α
 
+/-- Another name for `hillSubmodule`, in relative-Ulm terminology. -/
 noncomputable abbrev relativeUlmSubmodule (S : AddSubgroup G) (α : Ordinal) :=
   hillSubmodule p S α
 
+/-- Another name for `hillQuotient`, the relative Ulm space. -/
 abbrev relativeUlmQuotient (S : AddSubgroup G) (α : Ordinal) :=
   hillQuotient p S α
 
+/-- Another name for `hillInvariant`, the relative Ulm invariant. -/
 noncomputable abbrev relativeUlmInvariant (S : AddSubgroup G) (α : Ordinal) :=
   hillInvariant p S α
 
-/-- The marked-graded denominator is contained in the Hill denominator. -/
+/-- `P_{α+1} + (S ∩ P_α) ≤ P_α ∩ (S + p^(α+1) G)`, so the marked-graded space maps onto
+the Hill space. -/
 lemma markedGradedSubmodule_le_hillSubmodule (S : AddSubgroup G) (α : Ordinal) :
     markedGradedSubmodule p S α ≤ hillSubmodule p S α := by
   intro x hx
   change (x : G) ∈ pSocleAt p α ⊓ (S ⊔ ulmSubgroup p (Order.succ α))
-  change (x : G) ∈
-    pSocleAt p (Order.succ α) ⊔ (S ⊓ pSocleAt p α) at hx
-  refine ⟨x.property, ?_⟩
-  have hle :
-      pSocleAt p (Order.succ α) ⊔ (S ⊓ pSocleAt p α) ≤
-        S ⊔ ulmSubgroup p (Order.succ α) := by
-    apply sup_le
-    · intro y hy
-      exact AddSubgroup.mem_sup_right hy.2
-    · intro y hy
-      exact AddSubgroup.mem_sup_left hy.1
-  exact hle hx
+  change (x : G) ∈ pSocleAt p (Order.succ α) ⊔ (S ⊓ pSocleAt p α) at hx
+  have hle : pSocleAt p (Order.succ α) ⊔ (S ⊓ pSocleAt p α) ≤
+      S ⊔ ulmSubgroup p (Order.succ α) :=
+    sup_le (fun _ hy ↦ AddSubgroup.mem_sup_right hy.2) (fun _ hy ↦ AddSubgroup.mem_sup_left hy.1)
+  exact ⟨x.property, hle hx⟩
 
-/-- The ordinary Ulm denominator `P_(α+1)` is contained in the Hill denominator. -/
+/-- `P_{α+1} ≤ P_α ∩ (S + p^(α+1) G)`, so the Ulm quotient maps onto the Hill space. -/
 lemma ulmDenSubmodule_le_hillSubmodule (S : AddSubgroup G) (α : Ordinal) :
     ulmDenSubmodule p α ≤ hillSubmodule p S α := by
   intro x hx
@@ -239,13 +239,13 @@ lemma ulmDenSubmodule_le_hillSubmodule (S : AddSubgroup G) (α : Ordinal) :
   change (x : G) ∈ pSocleAt p (Order.succ α) at hx
   exact ⟨x.property, AddSubgroup.mem_sup_right hx.2⟩
 
-/-- The subspace of the ordinary Ulm layer occupied by the marked subgroup `S`. -/
+/-- The subspace `(P_α ∩ (S + p^(α+1) G)) / P_{α+1}` of the Ulm quotient `P_α / P_{α+1}`:
+the part of the Ulm quotient occupied by `S`. -/
 noncomputable def relativeOccupiedSubmodule (S : AddSubgroup G) (α : Ordinal) :
     Submodule (ZMod p) (ulmQuotient p α (G := G)) :=
   (hillSubmodule p S α).map (ulmDenSubmodule p α).mkQ
 
-/-- Quotienting the ordinary Ulm layer by its occupied subspace gives the
-relative Ulm space. -/
+/-- The Ulm quotient modulo the subspace occupied by `S` is the Hill space. -/
 noncomputable def occupiedQuotientEquivRelative (S : AddSubgroup G) (α : Ordinal) :
     (ulmQuotient p α (G := G) ⧸ relativeOccupiedSubmodule p S α) ≃ₗ[ZMod p]
       hillQuotient p S α :=
@@ -253,8 +253,8 @@ noncomputable def occupiedQuotientEquivRelative (S : AddSubgroup G) (α : Ordina
     (ulmDenSubmodule p α) (hillSubmodule p S α)
     (ulmDenSubmodule_le_hillSubmodule p S α)
 
-/-- The occupied-space equation underlying the Barwise–Eklof room criterion:
-`relative room + occupied = the ordinary Ulm invariant`. -/
+/-- The Ulm invariant splits as the Hill invariant plus the dimension of the subspace
+occupied by `S`: `f_α(G) = f_α(G, S) + dim ((P_α ∩ (S + p^(α+1) G)) / P_{α+1})`. -/
 theorem relativeUlmInvariant_add_occupiedInvariant
     (S : AddSubgroup G) (α : Ordinal) :
     relativeUlmInvariant p S α +
@@ -264,27 +264,29 @@ theorem relativeUlmInvariant_add_occupiedInvariant
   rw [← (occupiedQuotientEquivRelative p S α).rank_eq]
   exact Submodule.rank_quotient_add_rank (relativeOccupiedSubmodule p S α)
 
-/-- The BCM overhang, as the kernel subspace inside the marked-graded quotient.
-This ordinal-indexed definition extends BCM's finite-level construction. -/
+/-- The overhang: the kernel of the natural surjection from the marked-graded space
+`P_α / (P_{α+1} + (S ∩ P_α))` onto the Hill space. Benabdallah, Charles and Mader use it at
+finite levels; here it is defined at every ordinal. -/
 noncomputable def overhangSubmodule (S : AddSubgroup G) (α : Ordinal) :
     Submodule (ZMod p) (markedGradedQuotient p S α) :=
   (hillSubmodule p S α).map (markedGradedSubmodule p S α).mkQ
 
-/-- The dimension of the BCM overhang space. -/
+/-- The dimension of the overhang. -/
 noncomputable def overhangInvariant (S : AddSubgroup G) (α : Ordinal) : Cardinal :=
   Module.rank (ZMod p) (overhangSubmodule (p := p) S α)
 
-/-- The canonical quotient map from the marked-graded space onto the Hill space. -/
+/-- The natural map from the marked-graded space onto the Hill space. -/
 noncomputable def markedGradedToHill (S : AddSubgroup G) (α : Ordinal) :
     markedGradedQuotient p S α →ₗ[ZMod p] hillQuotient p S α :=
   Submodule.factor (markedGradedSubmodule_le_hillSubmodule p S α)
 
+/-- The natural map from the marked-graded space to the Hill space is onto. -/
 theorem markedGradedToHill_surjective (S : AddSubgroup G) (α : Ordinal) :
-    Function.Surjective (markedGradedToHill (p := p) S α) := by
-  exact Submodule.factor_surjective (markedGradedSubmodule_le_hillSubmodule p S α)
+    Function.Surjective (markedGradedToHill (p := p) S α) :=
+  Submodule.factor_surjective (markedGradedSubmodule_le_hillSubmodule p S α)
 
-/-- BCM's exact-sequence dimension equation:
-the marked-graded invariant is the Hill invariant plus the overhang dimension. -/
+/-- The marked-graded invariant is the Hill invariant plus the overhang, from the exact
+sequence `0 → overhang → marked-graded space → Hill space → 0`. -/
 theorem hillInvariant_add_overhangInvariant
     (S : AddSubgroup G) (α : Ordinal) :
     hillInvariant p S α + overhangInvariant (p := p) S α =
@@ -296,7 +298,7 @@ theorem hillInvariant_add_overhangInvariant
     (markedGradedSubmodule_le_hillSubmodule p S α)).rank_eq]
   exact Submodule.rank_quotient_add_rank (overhangSubmodule p S α)
 
-/-- The same BCM equation in relative-Ulm terminology. -/
+/-- `hillInvariant_add_overhangInvariant`, stated with `relativeUlmInvariant`. -/
 theorem relativeUlmInvariant_add_overhangInvariant
     (S : AddSubgroup G) (α : Ordinal) :
     relativeUlmInvariant p S α + overhangInvariant (p := p) S α =
@@ -307,8 +309,8 @@ end RelativeInvariants
 
 /-! ### Ulm length -/
 
-/-- The Ulm length of a reduced p-group: the least ordinal α at which p^α·G = 0.
-    For countable reduced p-groups this is a countable ordinal. -/
+/-- The **Ulm length** of a reduced `p`-group `G`: the least ordinal `α` with `p^α G = 0`.
+For a countable reduced `p`-group it is a countable ordinal. -/
 noncomputable def ulmLength {G : Type*} [AddCommGroup G] (_hred : IsReducedPGroup p G) :
     Ordinal.{0} :=
   sInf {α : Ordinal.{0} | ulmSubgroup p α (G := G) = ⊥}
@@ -318,46 +320,32 @@ namespace ulmLength
 variable {G : Type*} [AddCommGroup G] (hred : IsReducedPGroup p G)
 
 omit hp in
-/-- The set `{α | p^α·G = 0}` is nonempty for a reduced p-group. -/
+/-- In a reduced `p`-group, `p^α G = 0` for some `α`. -/
 lemma exists_zero (hred' : IsReducedPGroup p G) :
-    ∃ α : Ordinal.{0}, ulmSubgroup p α (G := G) = ⊥ := by
-  exact hred'.reduced
+    ∃ α : Ordinal.{0}, ulmSubgroup p α (G := G) = ⊥ :=
+  hred'.reduced
 
 omit hp in
-/-- p^(ulmLength)·G = 0. -/
+/-- `p^λ G = 0`, where `λ` is the Ulm length. -/
 lemma at_ulmLength : ulmSubgroup p (ulmLength p hred) (G := G) = ⊥ :=
   csInf_mem (exists_zero (p := p) (G := G) hred)
 
-/-- Ulm invariants vanish above the Ulm length. -/
+/-- The Ulm invariants vanish from the Ulm length on: `f_α(G) = 0` for `α ≥ λ`. -/
 lemma inv_zero_of_ge (α : Ordinal) (hα : ulmLength p hred ≤ α) :
     ulmInvariant p α (G := G) = 0 := by
-  have hzero : ulmSubgroup p α (G := G) = ⊥ := by
-    apply le_bot_iff.mp
-    simpa [at_ulmLength (p := p) (hred := hred)] using
-      (ulmSubgroup_antitone p hα : ulmSubgroup p α (G := G) ≤
-        ulmSubgroup p (ulmLength p hred) (G := G))
-  have hpzero : pSocleAt p α (G := G) = ⊥ := by
-    rw [pSocleAt, hzero]
-    simp
+  have hzero : ulmSubgroup p α (G := G) = ⊥ :=
+    le_bot_iff.mp ((ulmSubgroup_antitone p hα).trans (at_ulmLength p hred).le)
   have : Subsingleton (pSocleAt p α (G := G)) := by
-    rw [hpzero]
+    rw [pSocleAt, hzero, inf_bot_eq]
     infer_instance
-  have : Subsingleton (ulmQuotient p α (G := G)) := by
-    refine ⟨?_⟩
-    intro x y
-    refine Quotient.inductionOn₂ x y ?_
-    intro a b
-    obtain rfl : a = b := Subsingleton.elim _ _
-    rfl
-  rw [ulmInvariant]
-  exact rank_subsingleton' (R := ZMod p) (M := ulmQuotient p α (G := G))
+  exact rank_subsingleton' (ZMod p) (ulmQuotient p α (G := G))
 
 end ulmLength
 
-/-! ### Ulm sequence as a function ℕ → Cardinal (for successor-length groups) -/
+/-! ### The last `n` Ulm invariants -/
 
-/-- For groups of Ulm length `ω·γ + n`, the tail Ulm invariants are those at
-`ω·γ`, `ω·γ+1`, ..., `ω·γ+(n-1)`. -/
+/-- The `n` Ulm invariants `f_{ω·γ}(G), f_{ω·γ+1}(G), …, f_{ω·γ+n-1}(G)`. For a group of
+Ulm length `ω·γ + n` these are its last `n` invariants. -/
 noncomputable def tailInvariants {G : Type*} [AddCommGroup G]
     (γ : Ordinal) (n : ℕ) : Fin n → Cardinal :=
   fun k ↦ ulmInvariant p (ω * γ + k.1) (G := G)

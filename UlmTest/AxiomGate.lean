@@ -1,18 +1,20 @@
+/-
+Copyright (c) 2026 Elan Roth. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Elan Roth
+-/
 import Ulm.Theorem
 
 /-!
-# Axiom gate for Ulm's theorem
+# Axiom check for Ulm's theorem
 
-A `sorry`-free source tree is not the same claim as a `sorry`-free proof: a hole
-anywhere in the transitive proof term shows up as `sorryAx` in the kernel's axiom
-list, whatever the source text says, and Lean's editor checkmarks do **not** catch
-a `sorry` in a dependency. Grepping cannot see it either.
-
-`#guard_msgs` compares the printed axiom list against the expected one, so if a
-hole, a new axiom, or a dependency on unfinished work ever enters the proof of
-`ulm_theorem` or either of its directions, **this file fails to compile**.
-
-The expected list is Lean's three standard axioms. `sorryAx` must never appear.
+This file guards against an unfinished proof. It pins the axioms used by `ulm_theorem`,
+`ulm_invariants_of_iso` and `iso_of_ulm_invariants` to Lean's three standard axioms
+`propext`, `Classical.choice` and `Quot.sound`, with `#guard_msgs` on `#print axioms`. A
+`sorry` anywhere in the transitive proof appears in this list as `sorryAx`, and so does any
+new axiom, so either one makes this file fail to compile. This catches what a text search
+for `sorry` cannot: a hole in a dependency, which the editor does not flag in the file that
+uses it.
 -/
 
 /-- info: 'ulm_theorem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
