@@ -2,6 +2,10 @@ name = "Ulm"
 version = "0.1.0"
 defaultTargets = ["Ulm", "UlmTest"]
 
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
