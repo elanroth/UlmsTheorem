@@ -1,6 +1,6 @@
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
-import Ulm.PGroups.Defs
+import Ulm.PGroups.Heights
 
 /-!
 # Socle-level constructions
