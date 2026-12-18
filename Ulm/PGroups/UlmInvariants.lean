@@ -321,15 +321,9 @@ namespace ulmLength
 variable {G : Type*} [AddCommGroup G] (hred : IsReducedPGroup p G)
 
 omit hp in
-/-- In a reduced `p`-group, `p^α G = 0` for some `α`. -/
-lemma exists_zero (hred' : IsReducedPGroup p G) :
-    ∃ α : Ordinal.{0}, ulmSubgroup p α (G := G) = ⊥ :=
-  hred'.reduced
-
-omit hp in
 /-- `p^λ G = 0`, where `λ` is the Ulm length. -/
 lemma at_ulmLength : ulmSubgroup p (ulmLength p hred) (G := G) = ⊥ :=
-  csInf_mem (exists_zero (p := p) (G := G) hred)
+  csInf_mem hred.reduced
 
 /-- The Ulm invariants vanish from the Ulm length on: `f_α(G) = 0` for `α ≥ λ`. -/
 lemma inv_zero_of_ge (α : Ordinal) (hα : ulmLength p hred ≤ α) :
