@@ -1,11 +1,26 @@
+/-
+Copyright (c) 2026 Elan Roth. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Elan Roth
+-/
 import Ulm.PGroups.UlmInvariants
 
 /-!
-# Invariance of Ulm data under isomorphism
+# Isomorphic groups have the same Ulm invariants
 
-This module contains the easy direction of Ulm's theorem: isomorphisms preserve
-both the Ulm filtration and the classical `P_α / P_{α+1}` quotients, hence the
-Ulm invariants.
+This file proves the easy direction of Ulm's theorem. An isomorphism `φ : G ≃ H` carries
+`p^α G` onto `p^α H` and `P_α(G)` onto `P_α(H)` for every ordinal `α`, so it induces an
+isomorphism `P_α(G) / P_{α+1}(G) ≃ P_α(H) / P_{α+1}(H)`, and the Ulm invariants agree.
+
+## Main definitions
+
+* `ulmQuotient_mapIso`: the isomorphism of Ulm quotients induced by `φ`.
+
+## Main statements
+
+* `ulmSubgroup_map_iso`: `φ (p^α G) = p^α H`.
+* `pSocleAt_map_iso`: `φ (P_α(G)) = P_α(H)`.
+* `ulmInvariant_iso_invariant`: `f_α(G) = f_α(H)` for every `α`.
 -/
 
 open Cardinal Ordinal
@@ -14,83 +29,20 @@ universe u
 
 variable (p : ℕ) [hp : Fact p.Prime]
 
-/-- An isomorphism of abelian groups preserves the Ulm subgroups. -/
+/-- An isomorphism `φ : G ≃ H` carries `p^α G` onto `p^α H`. -/
 lemma ulmSubgroup_map_iso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     (φ : G ≃+ H) (α : Ordinal) :
     (ulmSubgroup p α (G := G)).map φ.toAddMonoidHom = ulmSubgroup p α (G := H) := by
-  induction α using Ordinal.limitRecOn with
-  | zero => simp [ulmSubgroup]
-  | add_one α ih =>
-    ext y
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      rw [← Order.succ_eq_add_one, ulmSubgroup_succ] at hx ⊢
-      rcases hx with ⟨z, hz, rfl⟩
-      refine ⟨φ z, ?_, by simp⟩
-      rw [← ih]
-      exact ⟨z, hz, rfl⟩
-    · rw [← Order.succ_eq_add_one, ulmSubgroup_succ]
-      rintro ⟨z, hz, hzy⟩
-      refine ⟨p • φ.symm z, ?_, ?_⟩
-      · rw [ulmSubgroup_succ]
-        refine ⟨φ.symm z, ?_, rfl⟩
-        rw [← ih] at hz
-        rcases hz with ⟨x, hx, hxz⟩
-        have : x = φ.symm z := by
-          apply φ.injective
-          simpa using hxz
-        simpa [this] using hx
-      · simp [hzy]
-  | limit o ho IH =>
-    ext y
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      simp [ulmSubgroup, Ordinal.limitRecOn_limit, ho] at hx ⊢
-      intro β hβ
-      have hxβ : x ∈ ulmSubgroup p β (G := G) := hx β hβ
-      have : φ x ∈ (ulmSubgroup p β (G := G)).map φ.toAddMonoidHom := ⟨x, hxβ, rfl⟩
-      rw [IH β hβ] at this
-      exact this
-    · simp [ulmSubgroup, Ordinal.limitRecOn_limit, ho]
-      intro hy
-      refine ⟨φ.symm y, ?_, by simp⟩
-      intro β hβ
-      have hyβ : y ∈ ulmSubgroup p β (G := H) := hy β hβ
-      rw [← IH β hβ] at hyβ
-      rcases hyβ with ⟨x, hx, hxy⟩
-      have : x = φ.symm y := by
-        apply φ.injective
-        simpa using hxy
-      rw [this] at hx
-      exact hx
+  refine le_antisymm (map_ulmSubgroup_le p φ.toAddMonoidHom α) fun y hy ↦ ?_
+  exact ⟨φ.symm y, map_ulmSubgroup_le p φ.symm.toAddMonoidHom α ⟨y, hy, rfl⟩, by simp⟩
 
-/-- An isomorphism preserves the filtered p-socle layers `P_α`. -/
+/-- An isomorphism `φ : G ≃ H` carries `P_α(G)` onto `P_α(H)`. -/
 lemma pSocleAt_map_iso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     (φ : G ≃+ H) (α : Ordinal) :
     (pSocleAt p α (G := G)).map φ.toAddMonoidHom = pSocleAt p α (G := H) := by
   ext y
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    have hx0 : p • x = 0 := (mem_pSocleAt p α x).1 hx |>.1
-    have hxα : x ∈ ulmSubgroup p α (G := G) := (mem_pSocleAt p α x).1 hx |>.2
-    exact (mem_pSocleAt p α (φ x)).2 ⟨by simpa [map_nsmul] using congrArg φ hx0, by
-      have : φ x ∈ (ulmSubgroup p α (G := G)).map φ.toAddMonoidHom := ⟨x, hxα, rfl⟩
-      rw [ulmSubgroup_map_iso (p := p) φ α] at this
-      exact this⟩
-  · intro hy
-    have hy0 : p • y = 0 := (mem_pSocleAt p α y).1 hy |>.1
-    have hyα : y ∈ ulmSubgroup p α (G := H) := (mem_pSocleAt p α y).1 hy |>.2
-    refine ⟨φ.symm y, (mem_pSocleAt p α (φ.symm y)).2 ⟨?_, ?_⟩, by simp⟩
-    · apply φ.injective
-      simpa [map_nsmul] using hy0
-    · have hy' : y ∈ (ulmSubgroup p α (G := G)).map φ.toAddMonoidHom := by
-        rw [ulmSubgroup_map_iso (p := p) φ α]
-        exact hyα
-      rcases hy' with ⟨x, hx, hxy⟩
-      have : x = φ.symm y := by
-        apply φ.injective
-        simpa using hxy
-      simpa [this] using hx
+  rw [AddSubgroup.mem_map_equiv, mem_pSocleAt, mem_pSocleAt, ← ulmSubgroup_map_iso p φ α,
+    AddSubgroup.mem_map_equiv, ← map_nsmul, AddEquiv.map_eq_zero_iff]
 
 private noncomputable def pSocleAtIso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     (φ : G ≃+ H) (α : Ordinal) : pSocleAt p α (G := G) ≃+ pSocleAt p α (G := H) where
@@ -98,19 +50,13 @@ private noncomputable def pSocleAtIso {G H : Type u} [AddCommGroup G] [AddCommGr
     rw [← pSocleAt_map_iso (p := p) φ α]
     exact ⟨x, x.prop, rfl⟩⟩
   invFun y := ⟨φ.symm y, by
-    have hy' : (y : H) ∈ (pSocleAt p α (G := G)).map φ.toAddMonoidHom := by
-      rw [pSocleAt_map_iso (p := p) φ α]
-      exact y.prop
-    rcases hy' with ⟨x, hx, hxy⟩
-    have : x = φ.symm y := by
-      apply φ.injective
-      simpa using hxy
-    simpa [this] using hx⟩
+    rw [← AddSubgroup.mem_map_equiv, pSocleAt_map_iso (p := p) φ α]
+    exact y.prop⟩
   left_inv x := by ext; simp
   right_inv y := by ext; simp
   map_add' x y := by ext; simp
 
-/-- An isomorphism induces an isomorphism on the classical Ulm quotients. -/
+/-- An isomorphism `φ : G ≃ H` induces `P_α(G) / P_{α+1}(G) ≃ P_α(H) / P_{α+1}(H)`. -/
 noncomputable def ulmQuotient_mapIso {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     (φ : G ≃+ H) (α : Ordinal) :
     ulmQuotient p α (G := G) ≃+ ulmQuotient p α (G := H) := by
@@ -169,7 +115,7 @@ noncomputable def ulmQuotient_mapIso {G H : Type u} [AddCommGroup G] [AddCommGro
       change QuotientAddGroup.mk' Dh (e (e.symm y)) = QuotientAddGroup.mk' Dh y
       simp [e])
 
-/-- Isomorphic groups have equal Ulm invariants. -/
+/-- Isomorphic groups have the same Ulm invariants: `f_α(G) = f_α(H)` for every `α`. -/
 theorem ulmInvariant_iso_invariant {G H : Type u} [AddCommGroup G] [AddCommGroup H]
     (φ : G ≃+ H) (α : Ordinal) :
     ulmInvariant p α (G := G) = ulmInvariant p α (G := H) := by

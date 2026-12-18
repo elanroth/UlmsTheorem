@@ -1,48 +1,32 @@
+/-
+Copyright (c) 2026 Elan Roth. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Elan Roth
+-/
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.SimpleRing.Principal
 import Ulm.Theorem
 
 /-!
-DIFFERENTIAL TEST OF `ulm_theorem` AGAINST INDEPENDENTLY-KNOWN GROUND TRUTH.
+# Ulm's theorem separates `ℤ/4 ⊕ ℤ/4` from `ℤ/2 ⊕ ℤ/8`
 
-`Z/4 + Z/4` and `Z/2 + Z/8` both have order 16 and are non-isomorphic — a fact
-that needs no Ulm theory. Here that non-isomorphism is DERIVED FROM
-`ulm_theorem`, by computing the two Ulm invariants at 0 and finding them
-different. If the formalized invariant were degenerate, mis-indexed, or blind to
-its group argument, it could not separate these two and this file would not
-compile.
+This file checks that `ulm_theorem` has real content by deriving from it a fact known
+independently: `ℤ/4 ⊕ ℤ/4` and `ℤ/2 ⊕ ℤ/8` are not isomorphic. The two groups have the same
+order (16), the same number of cyclic summands (2) and the same socle dimension (2), so an
+Ulm invariant that had collapsed to one of these, or that ignored its group argument or was
+off by one in `α`, could not tell them apart. The file computes `f_0 = 0` for `ℤ/4 ⊕ ℤ/4`
+(its socle `{0, 2}²` equals `2G`, so `P_0 = P_1`) and `f_0 ≠ 0` for `ℤ/2 ⊕ ℤ/8` (the socle
+element `(1, 0)` is not in `2G`), and then `ulm_theorem` rules out an isomorphism.
 
-  Z/4 + Z/4 : socle = {0,2}^2 = 2G exactly, so P_0 = P_1 and f(0) = 0.
-  Z/2 + Z/8 : (1,0) is in the socle but not in 2G, so P_0 != P_1 and f(0) != 0.
+For a finite direct sum of cyclic `p`-groups, `f_n` is the number of summands of order
+`p^(n+1)`, so the full invariants are `0, 2, 0, …` and `1, 0, 1, …`; see E. A. Walker,
+*Ulm's theorem for totally projective groups*, Proc. Amer. Math. Soc. 37 (1973), 387–392.
 
-Why this pair rather than a cheaper one: both groups have order 16, two cyclic
-summands, and socle dimension 2. Only the Ulm invariant separates them, so the
-test cannot be passed by an invariant that has collapsed to the order, the
-summand count, or the socle dimension. For a finite direct sum of cyclics,
-`f(n)` is the number of summands of order `p^(n+1)` -- note the off-by-one --
-so the full vectors are `0,2,0,...` and `1,0,1,...`. That formula is stated
-verbatim in E. A. Walker, "Ulm's Theorem for Totally Projective Groups",
-Proc. Amer. Math. Soc. 37 (1973), 387-392, at p. 387, which also gives the
-filtration, the invariant, and the classical statement in quotable form.
+## References
 
-Two checks that cannot live in a build, recorded here so they are not lost:
-
-* **Countability is load-bearing.** The theorem is FALSE without it, so a
-  formalization that did not require it would be proving a false statement.
-  Fuchs, *Abelian Groups* (Pergamon 1960), has a section titled
-  "Non-isomorphic groups with the same Ulm sequence" (Sec. 39, p. 134) giving
-  a counterexample at cardinality aleph_1; Crawley, Pacific J. Math. 22 (1967)
-  235-239, records the same failure. Stating `ulm_theorem`'s conclusion without
-  `[Countable G] [Countable H]` and discharging it with `ulm_theorem` fails on
-  `failed to synthesize Countable G`, and the proof consumes countability for
-  real at `Ulm/Classification.lean:283` via `exists_surjective_nat`.
-* **No external artifact exists to test against.** As of 2026-08-27 Ulm's
-  theorem is not formalized in Mathlib, the Isabelle AFP, Coq, Mizar, Metamath,
-  or any other Lean project, and Mathlib's finite-abelian structure theorem is
-  existence-only -- it never proves the exponent multiset is an invariant, so it
-  cannot serve as an independent isomorphism oracle. Ground truth has to come
-  from hand-computed finite instances like this one.
+* L. Fuchs, *Abelian Groups*, Pergamon, 1960, Section 39, for non-isomorphic uncountable
+  groups with the same Ulm invariants, which is why `ulm_theorem` assumes countability.
 -/
 
 namespace UlmDifferentialRegression
