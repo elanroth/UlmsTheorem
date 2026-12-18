@@ -20,8 +20,7 @@ variable {H : Type u} [AddCommGroup H]
 
 /-! ## Kaplansky's finite-stage data -/
 
--- `IsProper` now lives in `Ulm.Pure`, next to `ulmHeight`, so that the
--- Section 1 definitions layer can use it without importing this file.
+-- `IsProper` is defined in `Ulm.Pure`, next to `ulmHeight`.
 
 /-- `S_α = S ∩ G_α`. -/
 noncomputable def stageAt (S : AddSubgroup G) (α : Ordinal) : AddSubgroup G :=
